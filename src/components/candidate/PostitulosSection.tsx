@@ -1,0 +1,398 @@
+import React, { useState } from 'react';
+import { Postitulo, TipoInstitucion, TipoPostitulo } from '../../types/curriculum.types';
+import { 
+  TIPOS_INSTITUCION, 
+  TIPOS_POSTITULO, 
+  AREAS_ESTUDIO_COMUNES 
+} from '../../constants/catalogs';
+import { 
+  GraduationCap, 
+  Plus, 
+  Pencil, 
+  Trash2, 
+  Clock, 
+  Building2, 
+  Award, 
+  Globe 
+} from 'lucide-react';
+import { Modal } from '../common/Modal';
+import { Badge } from '../common/Badge';
+import { EmptyState } from '../common/EmptyState';
+
+interface PostitulosSectionProps {
+  rut: string | null;
+  postitulos: Postitulo[];
+  onSavePostitulo: (item: Partial<Postitulo>) => Promise<void>;
+  onDeletePostitulo: (id: string) => Promise<void>;
+  isLoading: boolean;
+}
+
+export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
+  rut,
+  postitulos,
+  onSavePostitulo,
+  onDeletePostitulo,
+  isLoading,
+}) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Partial<Postitulo> | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const initialFormState: Partial<Postitulo> = {
+    pos_pais: 'Chile',
+    pos_tipo_institucion: 'Universidad',
+    pos_institucion: '',
+    pos_titulo: '',
+    pos_area_estudio: 'Tecnología',
+    pos_tipo_postitulo: 'Diploma',
+    pos_horas: null,
+  };
+
+  const [formData, setFormData] = useState<Partial<Postitulo>>(initialFormState);
+
+  const handleOpenAdd = () => {
+    setEditingItem(null);
+    setFormData(initialFormState);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (item: Postitulo) => {
+    setEditingItem(item);
+    setFormData(item);
+    setIsModalOpen(true);
+  };
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'pos_horas' ? (value ? Number(value) : null) : value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rut) return;
+
+    try {
+      setIsSubmitting(true);
+      await onSavePostitulo({
+        ...formData,
+        id: editingItem?.id,
+        rut,
+      });
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await onDeletePostitulo(id);
+      setDeleteConfirmId(null);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  if (!rut) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+        <GraduationCap className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+        <h3 className="text-base font-bold text-slate-800 mb-1">
+          Identificación Requerida
+        </h3>
+        <p className="text-sm text-slate-500 max-w-md mx-auto">
+          Para registrar sus postítulos y diplomados, primero debe completar y guardar sus <strong>Datos Personales y RUN</strong> en la sección anterior.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+      {/* Encabezado y Acción */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <GraduationCap className="w-5 h-5 text-blue-800" />
+            <h3 className="text-xl font-bold text-slate-900">
+              2. Postítulos y Diplomados
+            </h3>
+            <span className="text-xs bg-blue-50 text-blue-800 font-semibold px-2.5 py-0.5 rounded-full border border-blue-100">
+              {postitulos.length} Registrados
+            </span>
+          </div>
+          <p className="text-sm text-slate-500 mt-1">
+            Magíster, doctorados, diplomados y cursos de especialización acreditables.
+          </p>
+        </div>
+
+        <button
+          onClick={handleOpenAdd}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-semibold text-sm rounded-xl shadow-sm transition-all"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Agregar Postítulo</span>
+        </button>
+      </div>
+
+      {/* Lista de Postítulos */}
+      {postitulos.length === 0 ? (
+        <EmptyState
+          title="Aún no registra postítulos"
+          description="Agregue diplomados, especializaciones o estudios de posgrado para potenciar su perfil."
+          actionText="Agregar Primer Postítulo"
+          onAction={handleOpenAdd}
+          icon={<GraduationCap className="w-8 h-8 text-blue-700" />}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {postitulos.map(item => (
+            <div
+              key={item.id}
+              className="bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-200 rounded-xl p-5 shadow-sm hover:shadow transition-all relative group flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <Badge variant="blue" size="sm">
+                    {item.pos_tipo_postitulo || 'Postítulo'}
+                  </Badge>
+                  <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
+                    <Globe className="w-3 h-3" /> {item.pos_pais}
+                  </span>
+                </div>
+
+                <h4 className="text-base font-bold text-slate-900 leading-snug mb-1">
+                  {item.pos_titulo}
+                </h4>
+
+                <div className="space-y-1 mt-2 text-xs text-slate-600">
+                  <div className="flex items-center gap-1.5 font-medium text-slate-700">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{item.pos_institucion}</span>
+                    {item.pos_tipo_institucion && (
+                      <span className="text-slate-400">({item.pos_tipo_institucion})</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-1">
+                    <span className="bg-slate-200/70 text-slate-700 px-2 py-0.5 rounded font-medium">
+                      Área: {item.pos_area_estudio}
+                    </span>
+                    {item.pos_horas && (
+                      <span className="flex items-center gap-1 text-slate-500 font-medium">
+                        <Clock className="w-3 h-3 text-slate-400" /> {item.pos_horas} hrs pedagógicas
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Botones de Acción */}
+              <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-end gap-2">
+                <button
+                  onClick={() => handleOpenEdit(item)}
+                  className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Editar</span>
+                </button>
+                <button
+                  onClick={() => item.id && setDeleteConfirmId(item.id)}
+                  className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Eliminar</span>
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* MODAL AGREGAR / EDITAR POSTÍTULO */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingItem ? 'Editar Postítulo' : 'Registrar Nuevo Postítulo'}
+        maxWidth="lg"
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Nombre del Título o Certificación <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="pos_titulo"
+              value={formData.pos_titulo || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Magíster en Derecho Administrativo"
+              maxLength={80}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Tipo de Postítulo <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="pos_tipo_postitulo"
+                value={formData.pos_tipo_postitulo || 'Diploma'}
+                onChange={handleInputChange}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                required
+              >
+                {TIPOS_POSTITULO.map(t => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Área de Estudio <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="pos_area_estudio"
+                list="areas-estudio-list"
+                value={formData.pos_area_estudio || ''}
+                onChange={handleInputChange}
+                placeholder="Ej: Tecnología, Derecho..."
+                maxLength={20}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                required
+              />
+              <datalist id="areas-estudio-list">
+                {AREAS_ESTUDIO_COMUNES.map(a => (
+                  <option key={a} value={a} />
+                ))}
+              </datalist>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Institución Educativa <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="pos_institucion"
+              value={formData.pos_institucion || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Pontificia Universidad Católica de Chile"
+              maxLength={50}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Tipo Institución
+              </label>
+              <select
+                name="pos_tipo_institucion"
+                value={formData.pos_tipo_institucion || 'Universidad'}
+                onChange={handleInputChange}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+              >
+                {TIPOS_INSTITUCION.map(t => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                País <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="pos_pais"
+                value={formData.pos_pais || 'Chile'}
+                onChange={handleInputChange}
+                maxLength={20}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Horas Cronológicas
+              </label>
+              <input
+                type="number"
+                name="pos_horas"
+                value={formData.pos_horas ?? ''}
+                onChange={handleInputChange}
+                placeholder="Ej: 120"
+                min={1}
+                max={5000}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+              />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold text-sm rounded-xl hover:bg-slate-50 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-xl shadow-sm transition-all disabled:opacity-50"
+            >
+              {isSubmitting ? 'Guardando...' : editingItem ? 'Actualizar Postítulo' : 'Guardar Postítulo'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* MODAL DE CONFIRMACIÓN DE ELIMINACIÓN */}
+      <Modal
+        isOpen={Boolean(deleteConfirmId)}
+        onClose={() => setDeleteConfirmId(null)}
+        title="Confirmar Eliminación"
+        maxWidth="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            ¿Está seguro de que desea eliminar este registro de postítulo? Esta acción es irreversible.
+          </p>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              onClick={() => setDeleteConfirmId(null)}
+              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-sm"
+            >
+              Sí, Eliminar
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};

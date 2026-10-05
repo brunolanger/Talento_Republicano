@@ -1,0 +1,93 @@
+export interface DatosPersonales {
+  rut: string; // Formato RUN: '13961491-7'
+  user_id?: string;
+  nombres: string;
+  apellido_paterno: string;
+  apellido_materno?: string;
+  fec_nacimiento?: string;
+  nacionalidad: string;
+  genero?: string;
+  pais: string;
+  region: string;
+  comuna: string;
+  ciudad?: string;
+  direccion?: string;
+  email?: string;
+  email_2?: string;
+  numero_cel?: string;
+  fono_fijo?: string;
+  autorizo?: boolean;
+  he_leido?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type TipoInstitucion = 'Universidad' | 'Instituto Profesional' | 'CFT' | 'Otra Institución';
+export type TipoPostitulo = 'Diploma' | 'Magister' | 'Doctorado' | 'Curso' | 'Especialización';
+
+export interface Postitulo {
+  id?: string;
+  rut: string;
+  pos_pais: string;
+  pos_tipo_institucion?: TipoInstitucion | string;
+  pos_institucion: string;
+  pos_titulo: string;
+  pos_area_estudio: string;
+  pos_tipo_postitulo?: TipoPostitulo | string;
+  pos_horas?: number | null;
+  created_at?: string;
+}
+
+export type RelacionLaboral = 
+  | 'Titular' 
+  | 'Contrata' 
+  | 'Honorarios' 
+  | 'Código del Trabajo' 
+  | 'Suplentes' 
+  | 'Otros Estatutos';
+
+export interface ExperienciaLaboral {
+  id?: string;
+  rut: string;
+  exp_empresa: string;
+  exp_cargo: string;
+  exp_tipo_cargo?: string;
+  exp_area_trabajo: string;
+  exp_personas_cargo?: number;
+  exp_rel_laboral: RelacionLaboral | string;
+  exp_inicio: string; // MM/YYYY
+  exp_fin: string; // MM/YYYY o 'Presente'
+  exp_rubro: string;
+  exp_pais: string;
+  exp_region?: string;
+  created_at?: string;
+}
+
+export interface CompleteCandidateProfile {
+  user_id: string;
+  username: string;
+  user_email: string;
+  rol: string;
+  datosPersonales: DatosPersonales | null;
+  postitulos: Postitulo[];
+  experiencias: ExperienciaLaboral[];
+  totalExperienciaAnos?: number;
+}
+
+export interface RecruiterFilters {
+  searchTerm?: string;
+  areaEstudio?: string;
+  titulo?: string;
+  areaTrabajo?: string;
+  rubro?: string;
+  minAnosExperiencia?: number;
+}
+
+export interface RecruiterMetrics {
+  totalPostulantes: number;
+  postulantesConPostitulo: number;
+  postulantesConExperiencia: number;
+  promedioAnosExperiencia: number;
+  topAreasEstudio: { area: string; count: number }[];
+  topRubros: { rubro: string; count: number }[];
+}

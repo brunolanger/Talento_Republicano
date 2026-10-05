@@ -1,0 +1,137 @@
+import { AdminService } from './adminService';
+import { CompleteCandidateProfile, RecruiterFilters, RecruiterMetrics } from '../types/curriculum.types';
+
+export class RecruiterService {
+  /**
+   * Obtiene todos los candidatos elegibles para reclutamiento (con datos personales o rol Usuario)
+   */
+  static async getEligibleCandidates(): Promise<CompleteCandidateProfile[]> {
+    const all = await AdminService.getAllCandidates();
+    // Excluir administradores puros sin datos personales si se desea, o mantener todos los que tienen ficha
+    return all.filter(c => c.datosPersonales !== null);
+  }
+
+  /**
+   * Aplica filtros dinámicos sobre los candidatos
+   */
+  static filterCandidates(
+    candidates: CompleteCandidateProfile[],
+    filters: RecruiterFilters
+  ): CompleteCandidateProfile[] {
+    return candidates.filter(candidate => {
+      const dp = candidate.datosPersonales;
+      if (!dp) return false;
+
+      // 1. Filtro de búsqueda general (RUT o Nombres/Apellidos)
+      if (filters.searchTerm && filters.searchTerm.trim() !== '') {
+        const term = filters.searchTerm.toLowerCase().trim();
+        const fullName = `${dp.nombres} ${dp.apellido_paterno} ${dp.apellido_materno || ''}`.toLowerCase();
+        const rutMatches = dp.rut.toLowerCase().includes(term);
+        const nameMatches = fullName.includes(term);
+        if (!rutMatches && !nameMatches) {
+          return false;
+        }
+      }
+
+      // 2. Filtro por Área de Estudio o Título
+      if (filters.areaEstudio && filters.areaEstudio !== 'Todas') {
+        const targetArea = filters.areaEstudio.toLowerCase();
+        const matchesArea = candidate.postitulos.some(
+          p => p.pos_area_estudio.toLowerCase().includes(targetArea) ||
+               p.pos_titulo.toLowerCase().includes(targetArea)
+        );
+        if (!matchesArea) return false;
+      }
+
+      // 3. Filtro por Área de Trabajo o Rubro
+      if (filters.areaTrabajo && filters.areaTrabajo !== 'Todas') {
+        const targetWork = filters.areaTrabajo.toLowerCase();
+        const matchesWork = candidate.experiencias.some(
+          e => e.exp_area_trabajo.toLowerCase().includes(targetWork) ||
+               e.exp_rubro.toLowerCase().includes(targetWork)
+        );
+        if (!matchesWork) return false;
+      }
+
+      // 4. Filtro por Rubro específico
+      if (filters.rubro && filters.rubro !== 'Todos') {
+        const targetRubro = filters.rubro.toLowerCase();
+        const matchesRubro = candidate.experiencias.some(
+          e => e.exp_rubro.toLowerCase().includes(targetRubro)
+        );
+        if (!matchesRubro) return false;
+      }
+
+      // 5. Filtro por Años Mínimos de Experiencia
+      if (filters.minAnosExperiencia && filters.minAnosExperiencia > 0) {
+        const candidateYears = candidate.totalExperienciaAnos || 0;
+        if (candidateYears < filters.minAnosExperiencia) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }
+
+  /**
+   * Calcula métricas estadísticas para el Dashboard de Reclutador
+   */
+  static calculateMetrics(candidates: CompleteCandidateProfile[]): RecruiterMetrics {
+    const totalPostulantes = candidates.length;
+    if (totalPostulantes === 0) {
+      return {
+        totalPostulantes: 0,
+        postulantesConPostitulo: 0,
+        postulantesConExperiencia: 0,
+        promedioAnosExperiencia: 0,
+        topAreasEstudio: [],
+        topRubros: [],
+      };
+    }
+
+    let conPostitulo = 0;
+    let conExperiencia = 0;
+    let sumAnos = 0;
+
+    const areaCount: Record<string, number> = {};
+    const rubroCount: Record<string, number> = {};
+
+    candidates.forEach(c => {
+      if (c.postitulos.length > 0) conPostitulo++;
+      if (c.experiencias.length > 0) conExperiencia++;
+      sumAnos += c.totalExperienciaAnos || 0;
+
+      c.postitulos.forEach(p => {
+        const area = p.pos_area_estudio || 'Otra';
+        areaCount[area] = (areaCount[area] || 0) + 1;
+      });
+
+      c.experiencias.forEach(e => {
+        const rubro = e.exp_rubro || 'Otro';
+        rubroCount[rubro] = (rubroCount[rubro] || 0) + 1;
+      });
+    });
+
+    const topAreasEstudio = Object.entries(areaCount)
+      .map(([area, count]) => ({ area, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+
+    const topRubros = Object.entries(rubroCount)
+      .map(([rubro, count]) => ({ rubro, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+
+    const promedioAnosExperiencia = Math.round((sumAnos / totalPostulantes) * 10) / 10;
+
+    return {
+      totalPostulantes,
+      postulantesConPostitulo: conPostitulo,
+      postulantesConExperiencia: conExperiencia,
+      promedioAnosExperiencia,
+      topAreasEstudio,
+      topRubros,
+    };
+  }
+}

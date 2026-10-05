@@ -1,0 +1,454 @@
+import React, { useState, useEffect } from 'react';
+import { DatosPersonales } from '../../types/curriculum.types';
+import { validateRun, formatRunInput } from '../../utils/runValidator';
+import { 
+  REGIONES_CHILE, 
+  NACIONALIDADES, 
+  GENEROS 
+} from '../../constants/catalogs';
+import { 
+  CheckCircle2, 
+  AlertCircle, 
+  Save, 
+  User, 
+  MapPin, 
+  Phone, 
+  Calendar,
+  Lock
+} from 'lucide-react';
+import { Alert } from '../common/Alert';
+
+interface PersonalDataFormProps {
+  initialData: DatosPersonales | null;
+  onSave: (data: Partial<DatosPersonales>) => Promise<void>;
+  isSaving: boolean;
+}
+
+export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
+  initialData,
+  onSave,
+  isSaving,
+}) => {
+  const [formData, setFormData] = useState<Partial<DatosPersonales>>({
+    rut: '',
+    nombres: '',
+    apellido_paterno: '',
+    apellido_materno: '',
+    fec_nacimiento: '',
+    nacionalidad: 'Chilena',
+    genero: 'Masculino',
+    pais: 'Chile',
+    region: 'Metropolitana de Santiago',
+    comuna: 'Santiago',
+    ciudad: 'Santiago',
+    direccion: '',
+    email: '',
+    numero_cel: '',
+  });
+
+  const [runError, setRunError] = useState<string | null>(null);
+  const [runValid, setRunValid] = useState<boolean>(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Cargar datos existentes si los hay
+  useEffect(() => {
+    if (initialData) {
+      setFormData(initialData);
+      if (initialData.rut) {
+        const check = validateRun(initialData.rut);
+        setRunValid(check.isValid);
+      }
+    }
+  }, [initialData]);
+
+  // Manejador del RUN con formateo dinámico y validación Módulo 11
+  const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawVal = e.target.value;
+    const formatted = formatRunInput(rawVal);
+    
+    setFormData(prev => ({ ...prev, rut: formatted }));
+
+    if (!formatted) {
+      setRunError(null);
+      setRunValid(false);
+      return;
+    }
+
+    const validation = validateRun(formatted);
+    if (validation.isValid) {
+      setRunValid(true);
+      setRunError(null);
+    } else {
+      setRunValid(false);
+      if (formatted.length >= 8) {
+        setRunError(validation.error || 'Dígito verificador inválido');
+      } else {
+        setRunError(null);
+      }
+    }
+  };
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccessMessage(null);
+    setErrorMessage(null);
+
+    // Validación RUN estricta
+    const runValidation = validateRun(formData.rut);
+    if (!runValidation.isValid) {
+      setRunError(runValidation.error || 'RUN chileno inválido');
+      setErrorMessage('Por favor ingrese un RUN chileno válido (Módulo 11)');
+      return;
+    }
+
+    if (!formData.nombres || !formData.apellido_paterno) {
+      setErrorMessage('Nombres y Apellido Paterno son obligatorios');
+      return;
+    }
+
+    try {
+      await onSave({
+        ...formData,
+        rut: runValidation.cleanRun,
+      });
+      setSuccessMessage('Datos personales guardados exitosamente');
+      setTimeout(() => setSuccessMessage(null), 4000);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Error al guardar los datos');
+    }
+  };
+
+  const isRutLocked = Boolean(initialData?.rut);
+
+  return (
+    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-8">
+      {/* Encabezado */}
+      <div className="border-b border-slate-100 pb-5 flex items-center justify-between">
+        <div>
+          <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <User className="w-5 h-5 text-blue-800" />
+            1. Antecedentes Personales
+          </h3>
+          <p className="text-sm text-slate-500 mt-1">
+            Información de identificación civil según el estándar chileno.
+          </p>
+        </div>
+      </div>
+
+      {successMessage && (
+        <Alert type="success" title="Operación Exitosa" message={successMessage} />
+      )}
+      {errorMessage && (
+        <Alert type="error" title="Error de Validación" message={errorMessage} />
+      )}
+
+      {/* SECCIÓN IDENTIFICACIÓN CIVIL */}
+      <div>
+        <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+          <span>Identificación y RUN</span>
+          <div className="h-px bg-blue-100 flex-1"></div>
+        </h4>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* RUN */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              RUN (sin puntos con guion) <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                name="rut"
+                value={formData.rut || ''}
+                onChange={handleRutChange}
+                disabled={isRutLocked}
+                placeholder="Ej: 13961491-7"
+                maxLength={10}
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono tracking-wider transition-all focus:outline-none focus:ring-2 ${
+                  isRutLocked
+                    ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
+                    : runValid
+                    ? 'border-emerald-300 bg-emerald-50/30 focus:ring-emerald-500 text-slate-900'
+                    : runError
+                    ? 'border-rose-300 bg-rose-50/30 focus:ring-rose-500 text-rose-900'
+                    : 'border-slate-200 bg-slate-50 focus:ring-blue-600 text-slate-900'
+                }`}
+                required
+              />
+              <span className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                {isRutLocked ? (
+                  <Lock className="w-4 h-4 text-slate-400" />
+                ) : runValid ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                ) : runError ? (
+                  <AlertCircle className="w-4 h-4 text-rose-600" />
+                ) : null}
+              </span>
+            </div>
+            {isRutLocked && (
+              <p className="text-[11px] text-slate-400 mt-1">
+                El RUN queda vinculado a tu cuenta de manera inmutable.
+              </p>
+            )}
+            {runError && !isRutLocked && (
+              <p className="text-[11px] font-medium text-rose-600 mt-1 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> {runError}
+              </p>
+            )}
+            {runValid && !isRutLocked && (
+              <p className="text-[11px] font-medium text-emerald-600 mt-1 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" /> RUN verificado con Módulo 11
+              </p>
+            )}
+          </div>
+
+          {/* Nombres */}
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Nombres Completos <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="nombres"
+              value={formData.nombres || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Gonzalo Andrés"
+              maxLength={80}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              required
+            />
+          </div>
+
+          {/* Apellido Paterno */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Apellido Paterno <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="apellido_paterno"
+              value={formData.apellido_paterno || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Pérez"
+              maxLength={20}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              required
+            />
+          </div>
+
+          {/* Apellido Materno */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Apellido Materno
+            </label>
+            <input
+              type="text"
+              name="apellido_materno"
+              value={formData.apellido_materno || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Lagos"
+              maxLength={20}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+            />
+          </div>
+
+          {/* Fecha Nacimiento */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Fecha de Nacimiento
+            </label>
+            <div className="relative">
+              <input
+                type="date"
+                name="fec_nacimiento"
+                value={formData.fec_nacimiento || ''}
+                onChange={handleInputChange}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              />
+            </div>
+          </div>
+
+          {/* Nacionalidad */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Nacionalidad <span className="text-red-500">*</span>
+            </label>
+            <select
+              name="nacionalidad"
+              value={formData.nacionalidad || 'Chilena'}
+              onChange={handleInputChange}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              required
+            >
+              {NACIONALIDADES.map(n => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Género */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Género
+            </label>
+            <select
+              name="genero"
+              value={formData.genero || 'Masculino'}
+              onChange={handleInputChange}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+            >
+              {GENEROS.map(g => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* SECCIÓN DOMICILIO Y CONTACTO */}
+      <div>
+        <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+          <span>Residencia y Contacto</span>
+          <div className="h-px bg-blue-100 flex-1"></div>
+        </h4>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* País */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              País de Residencia <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="pais"
+              value={formData.pais || 'Chile'}
+              onChange={handleInputChange}
+              maxLength={20}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              required
+            />
+          </div>
+
+          {/* Región */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Región <span className="text-red-500">*</span>
+            </label>
+            <select
+              name="region"
+              value={formData.region || 'Metropolitana de Santiago'}
+              onChange={handleInputChange}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              required
+            >
+              {REGIONES_CHILE.map(r => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Comuna */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Comuna <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="comuna"
+              value={formData.comuna || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Las Condes"
+              maxLength={30}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              required
+            />
+          </div>
+
+          {/* Ciudad */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Ciudad
+            </label>
+            <input
+              type="text"
+              name="ciudad"
+              value={formData.ciudad || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Santiago"
+              maxLength={30}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+            />
+          </div>
+
+          {/* Dirección */}
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Dirección
+            </label>
+            <input
+              type="text"
+              name="direccion"
+              value={formData.direccion || ''}
+              onChange={handleInputChange}
+              placeholder="Calle, número, depto / casa"
+              maxLength={80}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+            />
+          </div>
+
+          {/* Teléfono Celular */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Teléfono Celular
+            </label>
+            <input
+              type="tel"
+              name="numero_cel"
+              value={formData.numero_cel || ''}
+              onChange={handleInputChange}
+              placeholder="+56 9 1234 5678"
+              maxLength={20}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+            />
+          </div>
+
+          {/* Correo de contacto adicional */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Correo Electrónico de Contacto
+            </label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email || ''}
+              onChange={handleInputChange}
+              placeholder="candidato@correo.cl"
+              maxLength={100}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Botón de Guardar */}
+      <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="inline-flex items-center gap-2 px-6 py-3 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-semibold text-sm rounded-xl shadow-md transition-all disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" />
+          <span>{isSaving ? 'Guardando Antecedentes...' : 'Guardar Datos Personales'}</span>
+        </button>
+      </div>
+    </form>
+  );
+};
