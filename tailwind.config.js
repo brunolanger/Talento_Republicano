@@ -7,24 +7,23 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#1d4ed8', // Azul institucional republicano
-          600: '#1e40af',
-          700: '#1e3a8a',
-          800: '#172554',
-          900: '#0f172a',
+        republicano: {
+          navy: '#1a1449',      // Azul Noche oscuro característico
+          blue: '#28466d',      // Azul tradicional
+          dark: '#032642',      // Azul profundo
+          cyan: '#0076ce',      // Azul vivo / resalte
+          red: '#b11025',       // Rojo oficial
+          crimson: '#bd1218',   // Rojo vivo base
+          light: '#ebeff6',     // Fondo gris azulado oficial
+          card: '#f8fafd',
+          gray: '#5f6b82',      // Gris intermedio
+          border: 'rgba(26, 20, 73, 0.12)',
         },
-        patriot: {
-          red: '#dc2626',
-          blue: '#1e3a8a',
-          light: '#f8fafc',
-          border: '#e2e8f0',
-        }
+      },
+      fontFamily: {
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        condensed: ['"Barlow Condensed"', 'sans-serif'],
+        display: ['"Baloo Bhai 2"', 'sans-serif'],
       },
     },
   },

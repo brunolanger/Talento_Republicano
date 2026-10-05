@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, User, AlertCircle, ArrowRight, KeyRound } from 'lucide-react';
+import { Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -49,21 +49,25 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   };
 
   return (
-    <div className="w-full max-w-md mx-auto bg-white p-8 rounded-2xl shadow-xl border border-slate-200">
-      {/* Encabezado */}
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 text-blue-800 mb-3 shadow-inner">
-          <KeyRound className="w-6 h-6" />
-        </div>
-        <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight">Iniciar Sesión</h2>
-        <p className="text-sm text-slate-500 mt-1">
-          Plataforma de Respaldo Curricular
+    <div className="w-full max-w-md mx-auto bg-white p-8 sm:p-10 rounded-3xl shadow-xl border border-republicano-border">
+      {/* Encabezado con Logo Oficial */}
+      <div className="text-center mb-7">
+        <img 
+          src="/logo-republicano.svg" 
+          alt="Partido Republicano" 
+          className="h-12 w-auto mx-auto mb-4"
+        />
+        <h2 className="text-2xl font-black font-display text-republicano-navy tracking-tight">
+          Ingreso a la Plataforma
+        </h2>
+        <p className="text-xs text-republicano-gray mt-1 font-medium">
+          Respaldo Curricular y Red de Talentos
         </p>
       </div>
 
       {/* Alerta de Error */}
       {(localError || error) && (
-        <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-700">
+        <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-2.5 text-xs text-rose-700">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span className="flex-1">{localError || error}</span>
         </div>
@@ -72,11 +76,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       {/* Formulario */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+          <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
             Usuario o Correo
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
               <User className="w-4 h-4" />
             </span>
             <input
@@ -84,18 +88,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               value={identifier}
               onChange={e => setIdentifier(e.target.value)}
               placeholder="Ej: Admin o tu_correo@dominio.cl"
-              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all text-slate-800"
+              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
               required
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+          <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
             Contraseña
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
               <Lock className="w-4 h-4" />
             </span>
             <input
@@ -103,7 +107,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all text-slate-800"
+              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
               required
             />
           </div>
@@ -112,52 +116,52 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+          className="w-full py-3.5 px-4 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-base rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
         >
           {loading ? (
             <span>Ingresando...</span>
           ) : (
             <>
-              <span>Acceder al Sistema</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              <span>Iniciar Sesión</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </>
           )}
         </button>
       </form>
 
       {/* Sugerencias de Cuentas Semilla */}
-      <div className="mt-6 pt-5 border-t border-slate-100">
-        <p className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wider text-center">
-          Accesos rápidos de prueba
+      <div className="mt-7 pt-5 border-t border-slate-100">
+        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-condensed text-center mb-2.5">
+          Accesos Rápidos de Demostración
         </p>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => handleQuickFill('Admin', 'nuevo123')}
-            className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-800 text-slate-700 rounded-lg transition-colors border border-slate-200 flex flex-col items-center"
+            className="px-2.5 py-2 text-xs bg-slate-50 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-republicano-red rounded-xl transition-colors border border-slate-200 flex flex-col items-center"
           >
-            <span className="font-bold">Administrador</span>
-            <span className="text-[11px] text-slate-500">Admin / nuevo123</span>
+            <span className="font-bold font-condensed uppercase text-sm">Administrador</span>
+            <span className="text-[11px] text-slate-400">Admin / nuevo123</span>
           </button>
           <button
             type="button"
             onClick={() => handleQuickFill('Reclutador', 'nuevo123')}
-            className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-800 text-slate-700 rounded-lg transition-colors border border-slate-200 flex flex-col items-center"
+            className="px-2.5 py-2 text-xs bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-slate-700 hover:text-republicano-blue rounded-xl transition-colors border border-slate-200 flex flex-col items-center"
           >
-            <span className="font-bold">Reclutador</span>
-            <span className="text-[11px] text-slate-500">Reclutador / nuevo123</span>
+            <span className="font-bold font-condensed uppercase text-sm">Reclutador</span>
+            <span className="text-[11px] text-slate-400">Reclutador / nuevo123</span>
           </button>
         </div>
       </div>
 
       {/* Enlace a Registro */}
       {onSwitchToRegister && (
-        <div className="mt-5 text-center text-xs text-slate-600">
+        <div className="mt-6 text-center text-xs text-slate-600 font-medium">
           ¿No tienes una cuenta de candidato?{' '}
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="font-bold text-blue-800 hover:text-blue-900 underline ml-1"
+            className="font-bold text-republicano-red hover:underline ml-1"
           >
             Regístrate aquí
           </button>

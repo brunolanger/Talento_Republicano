@@ -7,13 +7,7 @@ import {
   User, 
   GraduationCap, 
   Briefcase, 
-  MapPin, 
-  Calendar, 
-  Building, 
-  Clock, 
-  Phone, 
   Mail, 
-  Shield 
 } from 'lucide-react';
 
 interface CandidateDetailModalProps {
@@ -43,20 +37,20 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
     >
       <div className="space-y-6">
         {/* Cabecera del Candidato */}
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-republicano-light border border-republicano-border rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-blue-800 text-white font-black text-xl flex items-center justify-center shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-republicano-navy text-white font-black font-display text-xl flex items-center justify-center shadow-md border-b-2 border-republicano-red">
               {fullName.charAt(0).toUpperCase()}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-bold text-slate-900">{fullName}</h3>
+                <h3 className="text-xl font-bold font-display text-republicano-navy">{fullName}</h3>
                 <Badge variant={candidate.rol === 'Administrador' ? 'red' : candidate.rol === 'Reclutador' ? 'amber' : 'blue'}>
                   {candidate.rol}
                 </Badge>
               </div>
-              <p className="text-xs text-slate-500 flex items-center gap-3 mt-1">
-                <span className="font-mono font-semibold text-slate-700">
+              <p className="text-xs text-republicano-gray flex items-center gap-3 mt-1 font-medium">
+                <span className="font-mono font-bold text-republicano-navy">
                   RUN: {dp?.rut || 'Sin registrar'}
                 </span>
                 <span>•</span>
@@ -67,9 +61,11 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
             </div>
           </div>
 
-          <div className="text-right sm:border-l sm:border-slate-200 sm:pl-4">
-            <span className="text-xs text-slate-400 font-medium block">Experiencia Acumulada</span>
-            <span className="text-xl font-black text-blue-900">
+          <div className="text-right sm:border-l sm:border-slate-300 sm:pl-4">
+            <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-slate-400 block">
+              Experiencia Total
+            </span>
+            <span className="text-2xl font-black font-display text-republicano-navy">
               {candidate.totalExperienciaAnos || 0} años
             </span>
           </div>
@@ -77,14 +73,14 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
         {/* 1. ANTECEDENTES PERSONALES */}
         <div>
-          <h4 className="text-xs font-bold text-blue-950 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <User className="w-4 h-4 text-blue-800" />
+          <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-3 flex items-center gap-2">
+            <User className="w-4 h-4 text-republicano-red" />
             <span>1. Datos Personales</span>
             <div className="h-px bg-slate-200 flex-1"></div>
           </h4>
 
           {dp ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-white border border-slate-200 rounded-xl p-4 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-white border border-slate-200 rounded-2xl p-4 text-xs">
               <div>
                 <span className="text-slate-400 block font-medium">Nacionalidad</span>
                 <span className="font-semibold text-slate-800 mt-0.5 block">{dp.nacionalidad}</span>
@@ -123,8 +119,8 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
         {/* 2. POSTÍTULOS Y DIPLOMADOS */}
         <div>
-          <h4 className="text-xs font-bold text-blue-950 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-blue-800" />
+          <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-3 flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-republicano-blue" />
             <span>2. Postítulos y Diplomados ({candidate.postitulos.length})</span>
             <div className="h-px bg-slate-200 flex-1"></div>
           </h4>
@@ -143,10 +139,10 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                     </Badge>
                     <span className="text-[11px] text-slate-400">{pos.pos_pais}</span>
                   </div>
-                  <h5 className="font-bold text-slate-900 text-sm">{pos.pos_titulo}</h5>
+                  <h5 className="font-bold text-slate-900 text-sm font-display">{pos.pos_titulo}</h5>
                   <p className="text-xs text-slate-600 font-medium mt-1">{pos.pos_institucion}</p>
                   <div className="flex items-center gap-2 mt-2 text-[11px] text-slate-500 font-medium">
-                    <span className="bg-slate-100 px-2 py-0.5 rounded">Área: {pos.pos_area_estudio}</span>
+                    <span className="bg-republicano-light text-republicano-navy px-2 py-0.5 rounded font-semibold">Área: {pos.pos_area_estudio}</span>
                     {pos.pos_horas && <span>{pos.pos_horas} hrs</span>}
                   </div>
                 </div>
@@ -157,8 +153,8 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
         {/* 3. EXPERIENCIA LABORAL */}
         <div>
-          <h4 className="text-xs font-bold text-blue-950 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-blue-800" />
+          <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-3 flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-republicano-red" />
             <span>3. Experiencia Laboral ({candidate.experiencias.length})</span>
             <div className="h-px bg-slate-200 flex-1"></div>
           </h4>
@@ -175,13 +171,13 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                   <div key={exp.id || idx} className="border border-slate-200 rounded-xl p-4 bg-white shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-sm text-slate-900">{exp.exp_cargo}</span>
+                        <span className="font-bold text-sm text-slate-900 font-display">{exp.exp_cargo}</span>
                         <Badge variant="gray" size="sm">{exp.exp_rel_laboral}</Badge>
                       </div>
                       <p className="text-xs font-semibold text-slate-700">{exp.exp_empresa}</p>
                       <div className="flex items-center gap-2 mt-1.5 text-[11px] text-slate-500">
-                        <span className="bg-slate-100 px-2 py-0.5 rounded font-medium">Área: {exp.exp_area_trabajo}</span>
-                        <span className="bg-slate-100 px-2 py-0.5 rounded font-medium">Rubro: {exp.exp_rubro}</span>
+                        <span className="bg-republicano-light text-republicano-navy px-2 py-0.5 rounded font-semibold">Área: {exp.exp_area_trabajo}</span>
+                        <span className="bg-republicano-light text-republicano-navy px-2 py-0.5 rounded font-semibold">Rubro: {exp.exp_rubro}</span>
                         {exp.exp_personas_cargo && exp.exp_personas_cargo > 0 ? (
                           <span>{exp.exp_personas_cargo} a cargo</span>
                         ) : null}
@@ -189,7 +185,7 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                     </div>
 
                     <div className="text-right sm:border-l sm:border-slate-100 sm:pl-4">
-                      <span className="text-xs font-bold text-blue-800 block">{duration}</span>
+                      <span className="text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy block">{duration}</span>
                       <span className="text-[11px] text-slate-400 block mt-0.5 font-medium">
                         {exp.exp_inicio} - {exp.exp_fin}
                       </span>
@@ -205,7 +201,7 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
         <div className="pt-4 border-t border-slate-100 flex justify-end">
           <button
             onClick={onClose}
-            className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm rounded-xl transition-colors"
+            className="px-6 py-2 bg-republicano-light hover:bg-slate-200 text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors"
           >
             Cerrar Ficha
           </button>

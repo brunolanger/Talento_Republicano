@@ -13,8 +13,6 @@ import {
   MapPin, 
   GraduationCap, 
   Briefcase, 
-  Award, 
-  Clock, 
   RefreshCw 
 } from 'lucide-react';
 
@@ -50,12 +48,10 @@ export const RecruiterDashboard: React.FC = () => {
     loadCandidates();
   }, []);
 
-  // Candidatos filtrados
   const filteredCandidates = useMemo(() => {
     return RecruiterService.filterCandidates(candidates, filters);
   }, [candidates, filters]);
 
-  // Métricas calculadas sobre el total de candidatos elegibles
   const metrics = useMemo(() => {
     return RecruiterService.calculateMetrics(candidates);
   }, [candidates]);
@@ -68,15 +64,15 @@ export const RecruiterDashboard: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Encabezado */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-republicano-border rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold tracking-wider uppercase mb-2">
-            <BarChart3 className="w-3.5 h-3.5 text-amber-700" /> Panel Analítico de Reclutamiento
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-republicano-navy text-xs font-bold font-condensed tracking-wider uppercase mb-2 border border-blue-100">
+            <BarChart3 className="w-3.5 h-3.5 text-republicano-navy" /> Panel Analítico de Reclutamiento
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black font-display text-republicano-navy tracking-tight">
             Explorador de Talentos y Perfiles Curriculares
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs text-republicano-gray mt-1">
             Búsqueda avanzada según especialización, área de desempeño y años de experiencia calculados.
           </p>
         </div>
@@ -84,10 +80,10 @@ export const RecruiterDashboard: React.FC = () => {
         <button
           onClick={loadCandidates}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-colors self-start md:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-republicano-light hover:bg-slate-200 text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors self-start md:self-auto border border-slate-200"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>Actualizar</span>
+          <span>Actualizar Datos</span>
         </button>
       </div>
 
@@ -106,7 +102,7 @@ export const RecruiterDashboard: React.FC = () => {
       {/* Lista / Fichas de Postulantes Filtrados */}
       <div>
         <div className="flex items-center justify-between mb-4 px-1">
-          <h3 className="text-base font-bold text-slate-800">
+          <h3 className="text-base font-black font-condensed uppercase tracking-wider text-republicano-navy">
             Postulantes Seleccionados ({filteredCandidates.length})
           </h3>
           <span className="text-xs text-slate-500 font-medium">
@@ -115,11 +111,11 @@ export const RecruiterDashboard: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="py-20 flex justify-center bg-white rounded-2xl border border-slate-200">
+          <div className="py-20 flex justify-center bg-white rounded-3xl border border-republicano-border">
             <LoadingSpinner message="Analizando perfiles y aplicando filtros..." />
           </div>
         ) : filteredCandidates.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8">
+          <div className="bg-white rounded-3xl border border-republicano-border p-8">
             <EmptyState
               title="No se encontraron postulantes coincidentes"
               description="Intente flexibilizar los criterios de búsqueda (bajar años de experiencia mínima o seleccionar 'Todas las áreas')."
@@ -139,7 +135,7 @@ export const RecruiterDashboard: React.FC = () => {
               return (
                 <div
                   key={candidate.user_id}
-                  className="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                  className="bg-white border border-republicano-border hover:border-republicano-navy/40 rounded-3xl p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div>
                     {/* Encabezado Tarjeta */}
@@ -148,7 +144,7 @@ export const RecruiterDashboard: React.FC = () => {
                         <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                           {dp.rut}
                         </span>
-                        <h4 className="text-base font-bold text-slate-900 mt-1 leading-snug">
+                        <h4 className="text-lg font-bold font-display text-republicano-navy mt-1 leading-snug">
                           {fullName}
                         </h4>
                         <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
@@ -158,7 +154,7 @@ export const RecruiterDashboard: React.FC = () => {
                       </div>
 
                       <div className="text-right">
-                        <span className="text-xs font-black text-blue-900 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100 block whitespace-nowrap">
+                        <span className="text-xs font-black font-condensed tracking-wider uppercase text-republicano-navy bg-republicano-light px-3 py-1 rounded-full border border-slate-200 block whitespace-nowrap">
                           {candidate.totalExperienciaAnos || 0} años exp.
                         </span>
                       </div>
@@ -166,8 +162,8 @@ export const RecruiterDashboard: React.FC = () => {
 
                     {/* Resumen Postítulos */}
                     <div className="pt-3 border-t border-slate-100">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
-                        <GraduationCap className="w-3.5 h-3.5 text-purple-700" />
+                      <div className="flex items-center gap-1.5 text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1.5">
+                        <GraduationCap className="w-3.5 h-3.5 text-republicano-blue" />
                         <span>Postítulos ({candidate.postitulos.length})</span>
                       </div>
 
@@ -182,7 +178,7 @@ export const RecruiterDashboard: React.FC = () => {
                             </div>
                           ))}
                           {candidate.postitulos.length > 2 && (
-                            <span className="text-[11px] text-purple-700 font-semibold pl-2">
+                            <span className="text-[11px] text-republicano-blue font-bold pl-2">
                               +{candidate.postitulos.length - 2} postítulo(s) adicional(es)
                             </span>
                           )}
@@ -192,10 +188,10 @@ export const RecruiterDashboard: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Resumen Cargo Actual o Última Experiencia */}
+                    {/* Resumen Cargo Actual */}
                     <div className="pt-3 border-t border-slate-100 mt-3">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
-                        <Briefcase className="w-3.5 h-3.5 text-amber-700" />
+                      <div className="flex items-center gap-1.5 text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1.5">
+                        <Briefcase className="w-3.5 h-3.5 text-republicano-red" />
                         <span>Último Cargo Desempeñado</span>
                       </div>
 
@@ -217,7 +213,7 @@ export const RecruiterDashboard: React.FC = () => {
                   <div className="mt-5 pt-3 border-t border-slate-100">
                     <button
                       onClick={() => handleOpenDetail(candidate)}
-                      className="w-full py-2 px-3 bg-slate-100 hover:bg-blue-800 hover:text-white text-slate-800 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-republicano-light hover:bg-republicano-navy hover:text-white text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all flex items-center justify-center gap-1.5"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Ver Ficha Curricular Completa</span>

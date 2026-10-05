@@ -14,8 +14,7 @@ import {
   Calendar, 
   Building, 
   Users, 
-  Clock, 
-  MapPin 
+  Clock 
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
@@ -110,12 +109,12 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
   if (!rut) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+      <div className="bg-white rounded-3xl border border-republicano-border p-8 text-center shadow-sm">
         <Briefcase className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-        <h3 className="text-base font-bold text-slate-800 mb-1">
+        <h3 className="text-base font-bold font-display text-republicano-navy mb-1">
           Identificación Requerida
         </h3>
-        <p className="text-sm text-slate-500 max-w-md mx-auto">
+        <p className="text-xs text-republicano-gray max-w-md mx-auto">
           Para registrar su experiencia laboral, primero debe guardar sus <strong>Datos Personales y RUN</strong> en la sección 1.
         </p>
       </div>
@@ -123,27 +122,27 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="bg-white rounded-3xl border border-republicano-border shadow-sm p-6 sm:p-8 space-y-6">
       {/* Encabezado y Acción */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-blue-800" />
-            <h3 className="text-xl font-bold text-slate-900">
+            <Briefcase className="w-5 h-5 text-republicano-red" />
+            <h3 className="text-xl font-black font-display text-republicano-navy">
               3. Experiencia Laboral
             </h3>
-            <span className="text-xs bg-blue-50 text-blue-800 font-semibold px-2.5 py-0.5 rounded-full border border-blue-100">
+            <span className="text-xs bg-red-50 text-republicano-red font-bold font-condensed tracking-wider uppercase px-2.5 py-0.5 rounded-full border border-red-100">
               {experiencias.length} Registradas
             </span>
           </div>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs text-republicano-gray mt-1">
             Cargos, responsabilidades, rubros y relaciones laborales desempeñadas.
           </p>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-semibold text-sm rounded-xl shadow-sm transition-all"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-md hover:shadow transition-all"
         >
           <Plus className="w-4 h-4" />
           <span>Agregar Experiencia</span>
@@ -157,7 +156,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
           description="Agregue sus cargos en el sector público o privado para que los reclutadores evalúen su trayectoria."
           actionText="Agregar Primera Experiencia"
           onAction={handleOpenAdd}
-          icon={<Briefcase className="w-8 h-8 text-blue-700" />}
+          icon={<Briefcase className="w-8 h-8 text-republicano-navy" />}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -168,19 +167,19 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
             return (
               <div
                 key={item.id}
-                className="bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-200 rounded-xl p-5 shadow-sm hover:shadow transition-all relative flex flex-col justify-between"
+                className="bg-slate-50 hover:bg-white border border-slate-200 hover:border-republicano-navy/30 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all relative flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <Badge variant={isCurrent ? 'green' : 'gray'} size="sm">
                       {isCurrent ? 'Trabajo Actual' : item.exp_rel_laboral}
                     </Badge>
-                    <span className="text-xs text-blue-800 font-bold bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {duration}
+                    <span className="text-xs text-republicano-navy font-bold bg-republicano-light px-2.5 py-0.5 rounded-full border border-slate-200 flex items-center gap-1 font-condensed">
+                      <Clock className="w-3 h-3 text-republicano-red" /> {duration}
                     </span>
                   </div>
 
-                  <h4 className="text-base font-bold text-slate-900 leading-snug">
+                  <h4 className="text-base font-bold text-slate-900 leading-snug font-display">
                     {item.exp_cargo}
                   </h4>
 
@@ -191,22 +190,22 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
                   <div className="space-y-1.5 mt-3 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
-                      <span className="bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded font-medium">
+                      <span className="bg-republicano-light text-republicano-navy px-2 py-0.5 rounded font-semibold text-[11px]">
                         Área: {item.exp_area_trabajo}
                       </span>
-                      <span className="bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded font-medium">
+                      <span className="bg-republicano-light text-republicano-navy px-2 py-0.5 rounded font-semibold text-[11px]">
                         Rubro: {item.exp_rubro}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-slate-500 pt-1">
-                      <span className="flex items-center gap-1 font-medium">
+                      <span className="flex items-center gap-1 font-medium text-[11px]">
                         <Calendar className="w-3 h-3 text-slate-400" />
                         {item.exp_inicio} - {item.exp_fin}
                       </span>
 
                       {item.exp_personas_cargo && item.exp_personas_cargo > 0 ? (
-                        <span className="flex items-center gap-1 text-slate-600 font-medium">
+                        <span className="flex items-center gap-1 text-slate-600 font-medium text-[11px]">
                           <Users className="w-3 h-3 text-slate-400" /> {item.exp_personas_cargo} a cargo
                         </span>
                       ) : null}
@@ -218,14 +217,14 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-end gap-2">
                   <button
                     onClick={() => handleOpenEdit(item)}
-                    className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
+                    className="p-1.5 text-slate-600 hover:text-republicano-navy hover:bg-republicano-light rounded-lg transition-colors text-xs font-bold font-condensed uppercase flex items-center gap-1"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     <span>Editar</span>
                   </button>
                   <button
                     onClick={() => item.id && setDeleteConfirmId(item.id)}
-                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
+                    className="p-1.5 text-slate-500 hover:text-republicano-red hover:bg-red-50 rounded-lg transition-colors text-xs font-bold font-condensed uppercase flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Eliminar</span>
@@ -237,7 +236,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
         </div>
       )}
 
-      {/* MODAL AGREGAR / EDITAR EXPERIENCIA */}
+      {/* MODAL AGREGAR / EDITAR */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -247,8 +246,8 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Empresa u Organización <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Empresa u Organización <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -257,14 +256,14 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: Ministerio de Hacienda"
                 maxLength={100}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Cargo Desempeñado <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Cargo Desempeñado <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -273,7 +272,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: Jefe de Proyectos TI"
                 maxLength={100}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
             </div>
@@ -281,8 +280,8 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Área de Trabajo <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Área de Trabajo <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -292,7 +291,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: Tecnología, Legal..."
                 maxLength={50}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
               <datalist id="areas-trabajo-list">
@@ -303,8 +302,8 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Rubro o Sector <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Rubro o Sector <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -314,7 +313,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: Sector Público, Retail..."
                 maxLength={50}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
               <datalist id="rubros-list">
@@ -327,14 +326,14 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Relación Laboral <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Relación Laboral <span className="text-republicano-red">*</span>
               </label>
               <select
                 name="exp_rel_laboral"
                 value={formData.exp_rel_laboral || 'Código del Trabajo'}
                 onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               >
                 {RELACIONES_LABORALES.map(r => (
@@ -344,8 +343,8 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Inicio (MM/AAAA) <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Inicio (MM/AAAA) <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -354,14 +353,14 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: 03/2021"
                 maxLength={10}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Fin (MM/AAAA o Presente) <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Fin (MM/AAAA o Presente) <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -370,7 +369,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: 12/2023 o Presente"
                 maxLength={10}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
             </div>
@@ -378,7 +377,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Personas a Cargo
               </label>
               <input
@@ -388,12 +387,12 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 onChange={handleInputChange}
                 min={0}
                 max={10000}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 País
               </label>
               <input
@@ -402,19 +401,19 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 value={formData.exp_pais || 'Chile'}
                 onChange={handleInputChange}
                 maxLength={20}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Región
               </label>
               <select
                 name="exp_region"
                 value={formData.exp_region || 'Metropolitana de Santiago'}
                 onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               >
                 {REGIONES_CHILE.map(r => (
                   <option key={r} value={r}>{r}</option>
@@ -427,14 +426,14 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold text-sm rounded-xl hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 border border-slate-200 text-slate-700 font-semibold text-xs rounded-full hover:bg-slate-50 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-xl shadow-sm transition-all disabled:opacity-50"
+              className="px-6 py-2.5 bg-republicano-navy hover:bg-republicano-blue text-white font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-sm transition-all disabled:opacity-50"
             >
               {isSubmitting ? 'Guardando...' : editingItem ? 'Actualizar Experiencia' : 'Guardar Experiencia'}
             </button>
@@ -442,7 +441,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
         </form>
       </Modal>
 
-      {/* MODAL DE CONFIRMACIÓN DE ELIMINACIÓN */}
+      {/* MODAL DE CONFIRMACIÓN */}
       <Modal
         isOpen={Boolean(deleteConfirmId)}
         onClose={() => setDeleteConfirmId(null)}
@@ -450,19 +449,19 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
         maxWidth="sm"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-600">
             ¿Está seguro de que desea eliminar este registro de experiencia laboral? Esta acción no se puede deshacer.
           </p>
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               onClick={() => setDeleteConfirmId(null)}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50"
+              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-full text-xs font-semibold hover:bg-slate-50"
             >
               Cancelar
             </button>
             <button
               onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-sm"
+              className="px-5 py-2 bg-republicano-red hover:bg-republicano-crimson text-white rounded-full text-xs font-bold font-condensed uppercase tracking-wider shadow-sm"
             >
               Sí, Eliminar
             </button>

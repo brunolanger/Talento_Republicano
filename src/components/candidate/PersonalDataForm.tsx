@@ -11,9 +11,6 @@ import {
   AlertCircle, 
   Save, 
   User, 
-  MapPin, 
-  Phone, 
-  Calendar,
   Lock
 } from 'lucide-react';
 import { Alert } from '../common/Alert';
@@ -51,7 +48,6 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Cargar datos existentes si los hay
   useEffect(() => {
     if (initialData) {
       setFormData(initialData);
@@ -62,7 +58,6 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     }
   }, [initialData]);
 
-  // Manejador del RUN con formateo dinámico y validación Módulo 11
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value;
     const formatted = formatRunInput(rawVal);
@@ -101,7 +96,6 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     setSuccessMessage(null);
     setErrorMessage(null);
 
-    // Validación RUN estricta
     const runValidation = validateRun(formData.rut);
     if (!runValidation.isValid) {
       setRunError(runValidation.error || 'RUN chileno inválido');
@@ -129,15 +123,15 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
   const isRutLocked = Boolean(initialData?.rut);
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-8">
+    <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-republicano-border shadow-sm p-6 sm:p-8 space-y-8">
       {/* Encabezado */}
       <div className="border-b border-slate-100 pb-5 flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <User className="w-5 h-5 text-blue-800" />
+          <h3 className="text-xl font-black font-display text-republicano-navy flex items-center gap-2">
+            <User className="w-5 h-5 text-republicano-red" />
             1. Antecedentes Personales
           </h3>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs text-republicano-gray mt-1">
             Información de identificación civil según el estándar chileno.
           </p>
         </div>
@@ -152,16 +146,16 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
       {/* SECCIÓN IDENTIFICACIÓN CIVIL */}
       <div>
-        <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-4 flex items-center gap-2">
           <span>Identificación y RUN</span>
-          <div className="h-px bg-blue-100 flex-1"></div>
+          <div className="h-px bg-slate-200 flex-1"></div>
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* RUN */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              RUN (sin puntos con guion) <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              RUN (sin puntos con guion) <span className="text-republicano-red">*</span>
             </label>
             <div className="relative">
               <input
@@ -176,10 +170,10 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
                   isRutLocked
                     ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
                     : runValid
-                    ? 'border-emerald-300 bg-emerald-50/30 focus:ring-emerald-500 text-slate-900'
+                    ? 'border-emerald-300 bg-emerald-50/40 focus:ring-emerald-500 text-slate-900'
                     : runError
-                    ? 'border-rose-300 bg-rose-50/30 focus:ring-rose-500 text-rose-900'
-                    : 'border-slate-200 bg-slate-50 focus:ring-blue-600 text-slate-900'
+                    ? 'border-rose-300 bg-rose-50/40 focus:ring-rose-500 text-rose-900'
+                    : 'border-slate-200 bg-republicano-light focus:ring-republicano-navy text-slate-900'
                 }`}
                 required
               />
@@ -212,8 +206,8 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
           {/* Nombres */}
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Nombres Completos <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              Nombres Completos <span className="text-republicano-red">*</span>
             </label>
             <input
               type="text"
@@ -222,15 +216,15 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Gonzalo Andrés"
               maxLength={80}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             />
           </div>
 
           {/* Apellido Paterno */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Apellido Paterno <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              Apellido Paterno <span className="text-republicano-red">*</span>
             </label>
             <input
               type="text"
@@ -239,14 +233,14 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Pérez"
               maxLength={20}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             />
           </div>
 
           {/* Apellido Materno */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Apellido Materno
             </label>
             <input
@@ -256,36 +250,34 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Lagos"
               maxLength={20}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
 
           {/* Fecha Nacimiento */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Fecha de Nacimiento
             </label>
-            <div className="relative">
-              <input
-                type="date"
-                name="fec_nacimiento"
-                value={formData.fec_nacimiento || ''}
-                onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
-              />
-            </div>
+            <input
+              type="date"
+              name="fec_nacimiento"
+              value={formData.fec_nacimiento || ''}
+              onChange={handleInputChange}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
+            />
           </div>
 
           {/* Nacionalidad */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Nacionalidad <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              Nacionalidad <span className="text-republicano-red">*</span>
             </label>
             <select
               name="nacionalidad"
               value={formData.nacionalidad || 'Chilena'}
               onChange={handleInputChange}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             >
               {NACIONALIDADES.map(n => (
@@ -296,14 +288,14 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
           {/* Género */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Género
             </label>
             <select
               name="genero"
               value={formData.genero || 'Masculino'}
               onChange={handleInputChange}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             >
               {GENEROS.map(g => (
                 <option key={g} value={g}>{g}</option>
@@ -315,16 +307,16 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
       {/* SECCIÓN DOMICILIO Y CONTACTO */}
       <div>
-        <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-4 flex items-center gap-2">
           <span>Residencia y Contacto</span>
-          <div className="h-px bg-blue-100 flex-1"></div>
+          <div className="h-px bg-slate-200 flex-1"></div>
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* País */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              País de Residencia <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              País de Residencia <span className="text-republicano-red">*</span>
             </label>
             <input
               type="text"
@@ -332,21 +324,21 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               value={formData.pais || 'Chile'}
               onChange={handleInputChange}
               maxLength={20}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             />
           </div>
 
           {/* Región */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Región <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              Región <span className="text-republicano-red">*</span>
             </label>
             <select
               name="region"
               value={formData.region || 'Metropolitana de Santiago'}
               onChange={handleInputChange}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             >
               {REGIONES_CHILE.map(r => (
@@ -357,8 +349,8 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
           {/* Comuna */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Comuna <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              Comuna <span className="text-republicano-red">*</span>
             </label>
             <input
               type="text"
@@ -367,14 +359,14 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Las Condes"
               maxLength={30}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             />
           </div>
 
           {/* Ciudad */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Ciudad
             </label>
             <input
@@ -384,13 +376,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Santiago"
               maxLength={30}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
 
           {/* Dirección */}
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Dirección
             </label>
             <input
@@ -400,13 +392,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="Calle, número, depto / casa"
               maxLength={80}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
 
           {/* Teléfono Celular */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Teléfono Celular
             </label>
             <input
@@ -416,13 +408,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="+56 9 1234 5678"
               maxLength={20}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
 
-          {/* Correo de contacto adicional */}
+          {/* Correo Electrónico de Contacto */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Correo Electrónico de Contacto
             </label>
             <input
@@ -432,7 +424,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               onChange={handleInputChange}
               placeholder="candidato@correo.cl"
               maxLength={100}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
         </div>
@@ -443,7 +435,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         <button
           type="submit"
           disabled={isSaving}
-          className="inline-flex items-center gap-2 px-6 py-3 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-semibold text-sm rounded-xl shadow-md transition-all disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-7 py-3 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-sm rounded-full shadow-md hover:shadow-lg transition-all disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span>{isSaving ? 'Guardando Antecedentes...' : 'Guardar Datos Personales'}</span>

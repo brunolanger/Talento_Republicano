@@ -12,7 +12,6 @@ import {
   Trash2, 
   Clock, 
   Building2, 
-  Award, 
   Globe 
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
@@ -103,12 +102,12 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
 
   if (!rut) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+      <div className="bg-white rounded-3xl border border-republicano-border p-8 text-center shadow-sm">
         <GraduationCap className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-        <h3 className="text-base font-bold text-slate-800 mb-1">
+        <h3 className="text-base font-bold font-display text-republicano-navy mb-1">
           Identificación Requerida
         </h3>
-        <p className="text-sm text-slate-500 max-w-md mx-auto">
+        <p className="text-xs text-republicano-gray max-w-md mx-auto">
           Para registrar sus postítulos y diplomados, primero debe completar y guardar sus <strong>Datos Personales y RUN</strong> en la sección anterior.
         </p>
       </div>
@@ -116,27 +115,27 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="bg-white rounded-3xl border border-republicano-border shadow-sm p-6 sm:p-8 space-y-6">
       {/* Encabezado y Acción */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-blue-800" />
-            <h3 className="text-xl font-bold text-slate-900">
+            <GraduationCap className="w-5 h-5 text-republicano-red" />
+            <h3 className="text-xl font-black font-display text-republicano-navy">
               2. Postítulos y Diplomados
             </h3>
-            <span className="text-xs bg-blue-50 text-blue-800 font-semibold px-2.5 py-0.5 rounded-full border border-blue-100">
+            <span className="text-xs bg-red-50 text-republicano-red font-bold font-condensed tracking-wider uppercase px-2.5 py-0.5 rounded-full border border-red-100">
               {postitulos.length} Registrados
             </span>
           </div>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs text-republicano-gray mt-1">
             Magíster, doctorados, diplomados y cursos de especialización acreditables.
           </p>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-semibold text-sm rounded-xl shadow-sm transition-all"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-md hover:shadow transition-all"
         >
           <Plus className="w-4 h-4" />
           <span>Agregar Postítulo</span>
@@ -150,14 +149,14 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
           description="Agregue diplomados, especializaciones o estudios de posgrado para potenciar su perfil."
           actionText="Agregar Primer Postítulo"
           onAction={handleOpenAdd}
-          icon={<GraduationCap className="w-8 h-8 text-blue-700" />}
+          icon={<GraduationCap className="w-8 h-8 text-republicano-navy" />}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {postitulos.map(item => (
             <div
               key={item.id}
-              className="bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-200 rounded-xl p-5 shadow-sm hover:shadow transition-all relative group flex flex-col justify-between"
+              className="bg-slate-50 hover:bg-white border border-slate-200 hover:border-republicano-navy/30 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all relative flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-2">
@@ -169,7 +168,7 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
                   </span>
                 </div>
 
-                <h4 className="text-base font-bold text-slate-900 leading-snug mb-1">
+                <h4 className="text-base font-bold text-slate-900 leading-snug mb-1 font-display">
                   {item.pos_titulo}
                 </h4>
 
@@ -183,11 +182,11 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
                   </div>
 
                   <div className="flex items-center gap-3 pt-1">
-                    <span className="bg-slate-200/70 text-slate-700 px-2 py-0.5 rounded font-medium">
+                    <span className="bg-republicano-light text-republicano-navy px-2 py-0.5 rounded font-semibold text-[11px]">
                       Área: {item.pos_area_estudio}
                     </span>
                     {item.pos_horas && (
-                      <span className="flex items-center gap-1 text-slate-500 font-medium">
+                      <span className="flex items-center gap-1 text-slate-500 font-medium text-[11px]">
                         <Clock className="w-3 h-3 text-slate-400" /> {item.pos_horas} hrs pedagógicas
                       </span>
                     )}
@@ -199,14 +198,14 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
               <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-end gap-2">
                 <button
                   onClick={() => handleOpenEdit(item)}
-                  className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
+                  className="p-1.5 text-slate-600 hover:text-republicano-navy hover:bg-republicano-light rounded-lg transition-colors text-xs font-bold font-condensed uppercase flex items-center gap-1"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   <span>Editar</span>
                 </button>
                 <button
                   onClick={() => item.id && setDeleteConfirmId(item.id)}
-                  className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors text-xs font-semibold flex items-center gap-1"
+                  className="p-1.5 text-slate-500 hover:text-republicano-red hover:bg-red-50 rounded-lg transition-colors text-xs font-bold font-condensed uppercase flex items-center gap-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Eliminar</span>
@@ -217,7 +216,7 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
         </div>
       )}
 
-      {/* MODAL AGREGAR / EDITAR POSTÍTULO */}
+      {/* MODAL AGREGAR / EDITAR */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -226,8 +225,8 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              Nombre del Título o Certificación <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+              Nombre del Título o Certificación <span className="text-republicano-red">*</span>
             </label>
             <input
               type="text"
@@ -236,21 +235,21 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Magíster en Derecho Administrativo"
               maxLength={80}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               required
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Tipo de Postítulo <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Tipo de Postítulo <span className="text-republicano-red">*</span>
               </label>
               <select
                 name="pos_tipo_postitulo"
                 value={formData.pos_tipo_postitulo || 'Diploma'}
                 onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               >
                 {TIPOS_POSTITULO.map(t => (
@@ -260,8 +259,8 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Área de Estudio <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                Área de Estudio <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -271,7 +270,7 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
                 onChange={handleInputChange}
                 placeholder="Ej: Tecnología, Derecho..."
                 maxLength={20}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
               <datalist id="areas-estudio-list">
@@ -283,8 +282,8 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              Institución Educativa <span className="text-red-500">*</span>
+            <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+              Institución Educativa <span className="text-republicano-red">*</span>
             </label>
             <input
               type="text"
@@ -293,21 +292,21 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
               onChange={handleInputChange}
               placeholder="Ej: Pontificia Universidad Católica de Chile"
               maxLength={50}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               required
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Tipo Institución
               </label>
               <select
                 name="pos_tipo_institucion"
                 value={formData.pos_tipo_institucion || 'Universidad'}
                 onChange={handleInputChange}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               >
                 {TIPOS_INSTITUCION.map(t => (
                   <option key={t} value={t}>{t}</option>
@@ -316,8 +315,8 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                País <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
+                País <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
@@ -325,13 +324,13 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
                 value={formData.pos_pais || 'Chile'}
                 onChange={handleInputChange}
                 maxLength={20}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Horas Cronológicas
               </label>
               <input
@@ -342,7 +341,7 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
                 placeholder="Ej: 120"
                 min={1}
                 max={5000}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
               />
             </div>
           </div>
@@ -351,14 +350,14 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold text-sm rounded-xl hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 border border-slate-200 text-slate-700 font-semibold text-xs rounded-full hover:bg-slate-50 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-xl shadow-sm transition-all disabled:opacity-50"
+              className="px-6 py-2.5 bg-republicano-navy hover:bg-republicano-blue text-white font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-sm transition-all disabled:opacity-50"
             >
               {isSubmitting ? 'Guardando...' : editingItem ? 'Actualizar Postítulo' : 'Guardar Postítulo'}
             </button>
@@ -366,7 +365,7 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
         </form>
       </Modal>
 
-      {/* MODAL DE CONFIRMACIÓN DE ELIMINACIÓN */}
+      {/* MODAL DE CONFIRMACIÓN */}
       <Modal
         isOpen={Boolean(deleteConfirmId)}
         onClose={() => setDeleteConfirmId(null)}
@@ -374,19 +373,19 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
         maxWidth="sm"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-600">
             ¿Está seguro de que desea eliminar este registro de postítulo? Esta acción es irreversible.
           </p>
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               onClick={() => setDeleteConfirmId(null)}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50"
+              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-full text-xs font-semibold hover:bg-slate-50"
             >
               Cancelar
             </button>
             <button
               onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-sm"
+              className="px-5 py-2 bg-republicano-red hover:bg-republicano-crimson text-white rounded-full text-xs font-bold font-condensed uppercase tracking-wider shadow-sm"
             >
               Sí, Eliminar
             </button>

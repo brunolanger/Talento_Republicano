@@ -39,7 +39,6 @@ export const AdminView: React.FC = () => {
     loadData();
   }, []);
 
-  // Buscador en tiempo real por RUT o Nombres / Apellidos
   const filteredCandidates = useMemo(() => {
     if (!searchTerm.trim()) return candidates;
 
@@ -58,7 +57,6 @@ export const AdminView: React.FC = () => {
     });
   }, [candidates, searchTerm]);
 
-  // Métricas rápidas
   const metrics = useMemo(() => {
     const total = candidates.length;
     const conFicha = candidates.filter(c => c.datosPersonales !== null).length;
@@ -75,15 +73,15 @@ export const AdminView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Encabezado */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-republicano-border rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold tracking-wider uppercase mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" /> Módulo de Administración Central
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-republicano-red text-xs font-bold font-condensed tracking-wider uppercase mb-2 border border-red-100">
+            <ShieldCheck className="w-3.5 h-3.5" /> Módulo de Administración General
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Gestión General de Usuarios y Fichas Curriculares
+          <h1 className="text-2xl sm:text-3xl font-black font-display text-republicano-navy tracking-tight">
+            Gestión Central de Usuarios y Fichas Curriculares
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs text-republicano-gray mt-1">
             Supervisión integral de usuarios, validación de RUNs y consulta de antecedentes consolidados.
           </p>
         </div>
@@ -91,54 +89,54 @@ export const AdminView: React.FC = () => {
         <button
           onClick={loadData}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-colors self-start md:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-republicano-light hover:bg-slate-200 text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors self-start md:self-auto border border-slate-200"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>Actualizar</span>
+          <span>Actualizar Datos</span>
         </button>
       </div>
 
       {/* Tarjetas de Métricas Administrativas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-republicano-border rounded-2xl p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Usuarios</span>
-            <Users className="w-5 h-5 text-blue-800" />
+            <span className="text-xs font-bold font-condensed text-slate-500 uppercase tracking-wider">Total Usuarios</span>
+            <Users className="w-5 h-5 text-republicano-navy" />
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{metrics.total}</p>
+          <p className="text-3xl font-black font-display text-republicano-navy mt-2">{metrics.total}</p>
           <span className="text-[11px] text-slate-400 mt-1 block">Cuentas creadas</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-republicano-border rounded-2xl p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Fichas con RUN</span>
+            <span className="text-xs font-bold font-condensed text-slate-500 uppercase tracking-wider">Fichas con RUN</span>
             <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
           </div>
-          <p className="text-2xl font-black text-emerald-700 mt-2">{metrics.conFicha}</p>
+          <p className="text-3xl font-black font-display text-emerald-700 mt-2">{metrics.conFicha}</p>
           <span className="text-[11px] text-slate-400 mt-1 block">Candidatos identificados</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-republicano-border rounded-2xl p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Postítulos</span>
-            <GraduationCap className="w-5 h-5 text-purple-600" />
+            <span className="text-xs font-bold font-condensed text-slate-500 uppercase tracking-wider">Total Postítulos</span>
+            <GraduationCap className="w-5 h-5 text-republicano-blue" />
           </div>
-          <p className="text-2xl font-black text-purple-700 mt-2">{metrics.totalPostitulos}</p>
+          <p className="text-3xl font-black font-display text-republicano-blue mt-2">{metrics.totalPostitulos}</p>
           <span className="text-[11px] text-slate-400 mt-1 block">Acreditaciones registradas</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-republicano-border rounded-2xl p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Experiencias</span>
-            <Briefcase className="w-5 h-5 text-amber-600" />
+            <span className="text-xs font-bold font-condensed text-slate-500 uppercase tracking-wider">Experiencias</span>
+            <Briefcase className="w-5 h-5 text-republicano-red" />
           </div>
-          <p className="text-2xl font-black text-amber-700 mt-2">{metrics.totalExp}</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Cargos laborales declarados</span>
+          <p className="text-3xl font-black font-display text-republicano-red mt-2">{metrics.totalExp}</p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Cargos declarados</span>
         </div>
       </div>
 
       {/* Barra de Búsqueda en Tiempo Real */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <div className="bg-white border border-republicano-border rounded-2xl p-4 shadow-sm">
         <div className="relative">
           <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
             <Search className="w-5 h-5" />
@@ -148,7 +146,7 @@ export const AdminView: React.FC = () => {
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Buscar por RUN (ej: 13961491-7), Nombre, Apellido, Usuario o Correo..."
-            className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-900 transition-all font-medium"
+            className="w-full pl-11 pr-4 py-3 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-900 transition-all font-medium"
           />
         </div>
         {searchTerm && (
@@ -159,7 +157,7 @@ export const AdminView: React.FC = () => {
       </div>
 
       {/* Tabla de Usuarios */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-republicano-border rounded-2xl shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-20 flex justify-center">
             <LoadingSpinner message="Cargando registro general de usuarios..." />
@@ -176,7 +174,7 @@ export const AdminView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <thead className="bg-republicano-light border-b border-slate-200 text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider">
                 <tr>
                   <th scope="col" className="px-6 py-4">Usuario / Correo</th>
                   <th scope="col" className="px-6 py-4">Rol</th>
@@ -195,7 +193,7 @@ export const AdminView: React.FC = () => {
                     : 'Sin datos personales';
 
                   return (
-                    <tr key={c.user_id} className="hover:bg-blue-50/40 transition-colors">
+                    <tr key={c.user_id} className="hover:bg-blue-50/30 transition-colors">
                       {/* Usuario / Email */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="font-bold text-slate-900">{c.username}</div>
@@ -237,9 +235,9 @@ export const AdminView: React.FC = () => {
 
                       {/* Postítulos */}
                       <td className="px-6 py-4 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold font-condensed ${
                           c.postitulos.length > 0
-                            ? 'bg-purple-100 text-purple-800'
+                            ? 'bg-blue-100 text-republicano-blue'
                             : 'bg-slate-100 text-slate-500'
                         }`}>
                           {c.postitulos.length}
@@ -248,7 +246,7 @@ export const AdminView: React.FC = () => {
 
                       {/* Experiencias */}
                       <td className="px-6 py-4 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold font-condensed ${
                           c.experiencias.length > 0
                             ? 'bg-amber-100 text-amber-800'
                             : 'bg-slate-100 text-slate-500'
@@ -261,7 +259,7 @@ export const AdminView: React.FC = () => {
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <button
                           onClick={() => handleOpenDetail(c)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-xs rounded-xl transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-republicano-light hover:bg-republicano-navy hover:text-white text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Ver Ficha</span>

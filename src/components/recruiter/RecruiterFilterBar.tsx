@@ -38,21 +38,21 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
   ];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+    <div className="bg-white border border-republicano-border rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
       <div className="flex flex-col md:flex-row items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-blue-800" />
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+          <Filter className="w-4 h-4 text-republicano-navy" />
+          <h3 className="text-sm font-black font-condensed text-republicano-navy uppercase tracking-wider">
             Filtros Avanzados de Selección
           </h3>
-          <span className="text-xs font-semibold bg-blue-50 text-blue-800 px-2 py-0.5 rounded-full border border-blue-100">
+          <span className="text-xs font-bold font-condensed uppercase tracking-wider bg-red-50 text-republicano-red px-2.5 py-0.5 rounded-full border border-red-100">
             {totalFiltered} de {totalOverall} postulantes
           </span>
         </div>
 
         <button
           onClick={onResetFilters}
-          className="text-xs font-semibold text-slate-500 hover:text-blue-800 flex items-center gap-1 transition-colors self-end md:self-auto"
+          className="text-xs font-bold font-condensed uppercase tracking-wider text-republicano-gray hover:text-republicano-navy flex items-center gap-1 transition-colors self-end md:self-auto"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Restablecer Filtros</span>
@@ -62,7 +62,7 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Buscador de Texto */}
         <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+          <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
             Búsqueda General
           </label>
           <div className="relative">
@@ -74,20 +74,20 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
               value={filters.searchTerm || ''}
               onChange={e => handleChange('searchTerm', e.target.value)}
               placeholder="RUT, nombre o palabra..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-800 font-medium"
+              className="w-full pl-9 pr-3 py-2 bg-republicano-light border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-800 font-medium"
             />
           </div>
         </div>
 
         {/* Filtro Profesión / Área de Estudio */}
         <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+          <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
             Área de Estudio / Postítulo
           </label>
           <select
             value={filters.areaEstudio || 'Todas'}
             onChange={e => handleChange('areaEstudio', e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-800 font-medium"
+            className="w-full px-3 py-2 bg-republicano-light border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-800 font-medium"
           >
             <option value="Todas">Todas las áreas</option>
             {AREAS_ESTUDIO_COMUNES.map(a => (
@@ -98,13 +98,13 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
 
         {/* Filtro Actividad / Área de Trabajo */}
         <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+          <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
             Área de Trabajo
           </label>
           <select
             value={filters.areaTrabajo || 'Todas'}
             onChange={e => handleChange('areaTrabajo', e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-800 font-medium"
+            className="w-full px-3 py-2 bg-republicano-light border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-800 font-medium"
           >
             <option value="Todas">Todas las áreas laborales</option>
             {AREAS_TRABAJO_COMUNES.map(a => (
@@ -115,13 +115,13 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
 
         {/* Filtro Rubro */}
         <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+          <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
             Rubro o Sector
           </label>
           <select
             value={filters.rubro || 'Todos'}
             onChange={e => handleChange('rubro', e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white text-slate-800 font-medium"
+            className="w-full px-3 py-2 bg-republicano-light border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-800 font-medium"
           >
             <option value="Todos">Todos los rubros</option>
             {RUBROS_COMUNES.map(r => (
@@ -133,7 +133,7 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
 
       {/* Selector de Experiencia Mínima */}
       <div className="pt-2 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-2">
+        <span className="text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mr-2">
           Años de Experiencia Mínima:
         </span>
         {experiencePresets.map(preset => (
@@ -141,10 +141,10 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
             key={preset.value}
             type="button"
             onClick={() => handleChange('minAnosExperiencia', preset.value)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-1 rounded-full text-xs font-bold font-condensed uppercase tracking-wider transition-all ${
               (filters.minAnosExperiencia || 0) === preset.value
-                ? 'bg-blue-800 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-republicano-navy text-white shadow-xs'
+                : 'bg-republicano-light text-slate-600 hover:bg-slate-200'
             }`}
           >
             {preset.label}
