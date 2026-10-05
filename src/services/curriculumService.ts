@@ -159,7 +159,63 @@ export class CurriculumService {
       throw new Error('Título, institución y área de estudio son obligatorios');
     }
 
-    const item: Postitulo = {
+    const isUuid = Boolean(postitulo.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postitulo.id));
+
+    const payload: Record<string, any> = {
+      rut,
+      pos_pais: postitulo.pos_pais || 'Chile',
+      pos_tipo_institucion: postitulo.pos_tipo_institucion || 'Universidad',
+      pos_institucion: postitulo.pos_institucion,
+      pos_titulo: postitulo.pos_titulo,
+      pos_area_estudio: postitulo.pos_area_estudio,
+      pos_tipo_postitulo: postitulo.pos_tipo_postitulo || 'Diploma',
+      pos_horas: postitulo.pos_horas ? Number(postitulo.pos_horas) : null,
+    };
+
+    if (isUuid) {
+      payload.id = postitulo.id;
+    }
+
+    const client = getSupabaseClient();
+    if (isSupabaseConfigured && client) {
+      try {
+        let savedData: Postitulo | null = null;
+        if (isUuid) {
+          const { data, error } = await client
+            .from('postitulos')
+            .update(payload)
+            .eq('id', postitulo.id!)
+            .select()
+            .single();
+
+          if (error) throw new Error(error.message);
+          savedData = data;
+        } else {
+          const { data, error } = await client
+            .from('postitulos')
+            .insert(payload)
+            .select()
+            .single();
+
+          if (error) throw new Error(error.message);
+          savedData = data;
+        }
+
+        if (savedData) {
+          const all = mockStore.getPostitulos();
+          const idx = all.findIndex(p => p.id === savedData!.id);
+          if (idx >= 0) all[idx] = savedData;
+          else all.unshift(savedData);
+          mockStore.savePostitulos(all);
+          return savedData;
+        }
+      } catch (err: any) {
+        console.error('Error guardando postitulo en Supabase:', err);
+        throw err;
+      }
+    }
+
+    const fallbackItem: Postitulo = {
       id: postitulo.id || 'pos_' + Date.now(),
       rut,
       pos_pais: postitulo.pos_pais || 'Chile',
@@ -172,39 +228,22 @@ export class CurriculumService {
       created_at: postitulo.created_at || new Date().toISOString(),
     };
 
-    const client = getSupabaseClient();
-    if (isSupabaseConfigured && client) {
-      try {
-        const { data, error } = await client
-          .from('postitulos')
-          .upsert(item)
-          .select()
-          .single();
-
-        if (!error && data) return data;
-      } catch (err) {
-        console.warn('Fallback guardando postitulo local:', err);
-      }
-    }
-
     const all = mockStore.getPostitulos();
-    const idx = all.findIndex(p => p.id === item.id);
-    if (idx >= 0) {
-      all[idx] = item;
-    } else {
-      all.unshift(item);
-    }
+    const idx = all.findIndex(p => p.id === fallbackItem.id);
+    if (idx >= 0) all[idx] = fallbackItem;
+    else all.unshift(fallbackItem);
     mockStore.savePostitulos(all);
-    return item;
+    return fallbackItem;
   }
 
   static async deletePostitulo(id: string): Promise<void> {
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
       try {
-        await client.from('postitulos').delete().eq('id', id);
+        const { error } = await client.from('postitulos').delete().eq('id', id);
+        if (error) throw new Error(error.message);
       } catch (err) {
-        console.warn('Error eliminando en Supabase:', err);
+        console.error('Error eliminando en Supabase:', err);
       }
     }
 
