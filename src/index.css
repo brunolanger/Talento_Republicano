@@ -4,6 +4,95 @@
 
 @layer base {
   body {
-    @apply antialiased bg-slate-50 text-slate-800 selection:bg-blue-100 selection:text-blue-900;
+    @apply antialiased bg-[#ebeff6] text-slate-800 selection:bg-blue-100 selection:text-blue-900;
   }
+}
+
+/* Botones primarios del Partido Republicano (#2b456d) con letras blancas */
+.btn-republicano-primary {
+  background-color: #2b456d !important;
+  color: #ffffff !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-republicano-primary * {
+  color: #ffffff !important;
+}
+
+.btn-republicano-primary:hover {
+  background-color: #1e3557 !important;
+  color: #ffffff !important;
+}
+
+.btn-republicano-primary:hover * {
+  color: #ffffff !important;
+}
+
+.btn-republicano-primary:active {
+  background-color: #032642 !important;
+  color: #ffffff !important;
+}
+
+/* Botones secundarios / acción: en hover se vuelven azul oficial con letras blancas */
+.btn-republicano-secondary {
+  background-color: #ebeff6;
+  color: #2b456d !important;
+  border: 1px solid #cbd5e1;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-republicano-secondary * {
+  color: #2b456d;
+  transition: color 0.2s ease;
+}
+
+.btn-republicano-secondary:hover {
+  background-color: #2b456d !important;
+  color: #ffffff !important;
+  border-color: #2b456d !important;
+}
+
+.btn-republicano-secondary:hover * {
+  color: #ffffff !important;
+}
+
+/* Pestañas: en hover se vuelven azul oficial con letras blancas */
+.btn-republicano-tab {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-republicano-tab:hover {
+  background-color: #2b456d !important;
+  color: #ffffff !important;
+}
+
+.btn-republicano-tab:hover * {
+  color: #ffffff !important;
+}
+
+/* Botones rojos republicanos (#ad0e24) con letras blancas */
+.btn-republicano-red {
+  background-color: #ad0e24 !important;
+  color: #ffffff !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-republicano-red * {
+  color: #ffffff !important;
+}
+
+.btn-republicano-red:hover {
+  background-color: #8a0b1c !important;
+  color: #ffffff !important;
+}
+
+.btn-republicano-red:hover * {
+  color: #ffffff !important;
+}
+
+/* Banner inferior (Footer) en el azul exacto del logo (#2b456d) */
+.footer-republicano {
+  background-color: #2b456d !important;
+  border-top: 4px solid #ad0e24 !important;
+  color: #ffffff !important;
 }

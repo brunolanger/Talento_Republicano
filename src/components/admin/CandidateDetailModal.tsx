@@ -201,7 +201,7 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
         <div className="pt-4 border-t border-slate-100 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-republicano-light hover:bg-slate-200 text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors"
+            className="btn-republicano-secondary px-6 py-2 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors cursor-pointer"
           >
             Cerrar Ficha
           </button>

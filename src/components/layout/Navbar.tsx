@@ -71,11 +71,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               {user.rol === 'Usuario' && (
                 <button
                   onClick={() => onSelectTab('candidate')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all cursor-pointer ${
                     currentTab === 'candidate'
-                      ? 'bg-republicano-navy text-white shadow-sm'
-                      : 'text-republicano-gray hover:text-republicano-navy hover:bg-republicano-light'
+                      ? 'btn-republicano-primary text-white shadow-sm'
+                      : 'text-slate-600 hover:text-white hover:bg-[#2b456d]'
                   }`}
+                  style={currentTab === 'candidate' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                 >
                   <FileText className="w-4 h-4" />
                   <span>Mi Currículum</span>
@@ -86,33 +87,36 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <>
                   <button
                     onClick={() => onSelectTab('admin')}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all cursor-pointer ${
                       currentTab === 'admin'
-                        ? 'bg-republicano-navy text-white shadow-sm'
-                        : 'text-republicano-gray hover:text-republicano-navy hover:bg-republicano-light'
+                        ? 'btn-republicano-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-white hover:bg-[#2b456d]'
                     }`}
+                    style={currentTab === 'admin' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                   >
                     <Users className="w-4 h-4" />
                     <span>Administración</span>
                   </button>
                   <button
                     onClick={() => onSelectTab('recruiter')}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all cursor-pointer ${
                       currentTab === 'recruiter'
-                        ? 'bg-republicano-navy text-white shadow-sm'
-                        : 'text-republicano-gray hover:text-republicano-navy hover:bg-republicano-light'
+                        ? 'btn-republicano-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-white hover:bg-[#2b456d]'
                     }`}
+                    style={currentTab === 'recruiter' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                   >
                     <BarChart3 className="w-4 h-4" />
                     <span>Reclutamiento</span>
                   </button>
                   <button
                     onClick={() => onSelectTab('candidate')}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all cursor-pointer ${
                       currentTab === 'candidate'
-                        ? 'bg-republicano-navy text-white shadow-sm'
-                        : 'text-republicano-gray hover:text-republicano-navy hover:bg-republicano-light'
+                        ? 'btn-republicano-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-white hover:bg-[#2b456d]'
                     }`}
+                    style={currentTab === 'candidate' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                   >
                     <FileText className="w-4 h-4" />
                     <span>Mi Ficha</span>
@@ -124,22 +128,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <>
                   <button
                     onClick={() => onSelectTab('recruiter')}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all cursor-pointer ${
                       currentTab === 'recruiter'
-                        ? 'bg-republicano-navy text-white shadow-sm'
-                        : 'text-republicano-gray hover:text-republicano-navy hover:bg-republicano-light'
+                        ? 'btn-republicano-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-white hover:bg-[#2b456d]'
                     }`}
+                    style={currentTab === 'recruiter' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                   >
                     <BarChart3 className="w-4 h-4" />
                     <span>Dashboard Reclutador</span>
                   </button>
                   <button
                     onClick={() => onSelectTab('candidate')}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all ${
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full font-condensed uppercase tracking-wider text-base font-semibold transition-all cursor-pointer ${
                       currentTab === 'candidate'
-                        ? 'bg-republicano-navy text-white shadow-sm'
-                        : 'text-republicano-gray hover:text-republicano-navy hover:bg-republicano-light'
+                        ? 'btn-republicano-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-white hover:bg-[#2b456d]'
                     }`}
+                    style={currentTab === 'candidate' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                   >
                     <FileText className="w-4 h-4" />
                     <span>Mi Ficha</span>
@@ -229,16 +235,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={onOpenLogin}
-                  className="px-4 py-2 text-sm font-bold uppercase font-condensed tracking-wider text-republicano-navy hover:text-republicano-red transition-colors"
+                  className="btn-republicano-secondary px-4 py-2 text-sm font-bold uppercase font-condensed tracking-wider rounded-full transition-colors cursor-pointer"
                 >
                   Iniciar Sesión
                 </button>
                 <button
                   onClick={onOpenRegister}
-                  className="px-5 py-2.5 text-sm font-bold uppercase font-condensed tracking-wider text-white bg-republicano-red hover:bg-republicano-crimson active:bg-red-900 rounded-full shadow-sm transition-all flex items-center gap-1.5"
+                  className="btn-republicano-red px-5 py-2.5 text-sm font-bold uppercase font-condensed tracking-wider text-white rounded-full shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                  style={{ backgroundColor: '#ad0e24', color: '#ffffff' }}
                 >
-                  <span>Postular</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span className="text-white">Postular</span>
+                  <ArrowRight className="w-4 h-4 text-white" />
                 </button>
               </div>
             )}

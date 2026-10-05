@@ -435,10 +435,11 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         <button
           type="submit"
           disabled={isSaving}
-          className="inline-flex items-center gap-2 px-7 py-3 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-sm rounded-full shadow-md hover:shadow-lg transition-all disabled:opacity-50"
+          className="btn-republicano-primary inline-flex items-center gap-2 px-7 py-3 font-bold font-condensed uppercase tracking-wider text-sm rounded-full shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
+          style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
         >
-          <Save className="w-4 h-4" />
-          <span>{isSaving ? 'Guardando Antecedentes...' : 'Guardar Datos Personales'}</span>
+          <Save className="w-4 h-4 text-white" />
+          <span className="text-white">{isSaving ? 'Guardando Antecedentes...' : 'Guardar Datos Personales'}</span>
         </button>
       </div>
     </form>

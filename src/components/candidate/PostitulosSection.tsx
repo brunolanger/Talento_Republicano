@@ -135,10 +135,11 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
 
         <button
           onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-md hover:shadow transition-all"
+          className="btn-republicano-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-md transition-all cursor-pointer"
+          style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
         >
-          <Plus className="w-4 h-4" />
-          <span>Agregar Postítulo</span>
+          <Plus className="w-4 h-4 text-white" />
+          <span className="text-white">Agregar Postítulo</span>
         </button>
       </div>
 
@@ -350,16 +351,17 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 border border-slate-200 text-slate-700 font-semibold text-xs rounded-full hover:bg-slate-50 transition-colors"
+              className="btn-republicano-secondary px-4 py-2 font-semibold text-xs rounded-full cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 bg-republicano-navy hover:bg-republicano-blue text-white font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-sm transition-all disabled:opacity-50"
+              className="btn-republicano-primary px-6 py-2.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+              style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
             >
-              {isSubmitting ? 'Guardando...' : editingItem ? 'Actualizar Postítulo' : 'Guardar Postítulo'}
+              <span className="text-white">{isSubmitting ? 'Guardando...' : editingItem ? 'Actualizar Postítulo' : 'Guardar Postítulo'}</span>
             </button>
           </div>
         </form>
@@ -379,13 +381,14 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               onClick={() => setDeleteConfirmId(null)}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-full text-xs font-semibold hover:bg-slate-50"
+              className="btn-republicano-secondary px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
             >
               Cancelar
             </button>
             <button
               onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
-              className="px-5 py-2 bg-republicano-red hover:bg-republicano-crimson text-white rounded-full text-xs font-bold font-condensed uppercase tracking-wider shadow-sm"
+              className="btn-republicano-red px-5 py-2 text-white rounded-full text-xs font-bold font-condensed uppercase tracking-wider shadow-sm cursor-pointer"
+              style={{ backgroundColor: '#ad0e24', color: '#ffffff' }}
             >
               Sí, Eliminar
             </button>

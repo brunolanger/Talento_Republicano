@@ -6,7 +6,7 @@ import { PersonalDataForm } from './PersonalDataForm';
 import { PostitulosSection } from './PostitulosSection';
 import { ExperienciasSection } from './ExperienciasSection';
 import { LoadingSpinner } from '../common/LoadingSpinner';
-import { CheckCircle2, User, GraduationCap, Briefcase, FileCheck, Shield } from 'lucide-react';
+import { CheckCircle2, User, GraduationCap, Briefcase, Shield } from 'lucide-react';
 
 export const CandidatePortal: React.FC = () => {
   const { user } = useAuth();
@@ -104,44 +104,47 @@ export const CandidatePortal: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Hero Banner Oficial con estética de partidorepublicanodechile.cl */}
-      <div className="bg-gradient-to-r from-republicano-navy via-[#1e2d5a] to-republicano-blue rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden border-b-4 border-republicano-red">
-        {/* Isotipo estrella oficial como marca de agua */}
+      {/* Hero Banner en el color azul exacto del logo (#2b456d) */}
+      <div 
+        className="rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden border-b-4 border-[#ad0e24]"
+        style={{ backgroundColor: '#2b456d' }}
+      >
+        {/* Isotipo estrella oficial como marca de agua en blanco */}
         <img 
           src="/isotipo.svg" 
           alt="" 
-          className="absolute -right-8 -bottom-8 w-56 h-56 opacity-10 pointer-events-none select-none"
+          className="absolute -right-8 -bottom-8 w-60 h-60 opacity-15 pointer-events-none select-none brightness-200"
         />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold font-condensed tracking-wider uppercase mb-3 text-red-200 border border-white/15">
-              <Shield className="w-3.5 h-3.5 text-republicano-red" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-bold font-condensed tracking-wider uppercase mb-3 text-white border border-white/20">
+              <Shield className="w-3.5 h-3.5 text-white" />
               <span>Respaldo Curricular y Red de Selección</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black font-display tracking-tight text-white">
+            <h1 className="text-2xl sm:text-4xl font-black font-display tracking-tight text-white drop-shadow-sm">
               Bienvenido, {datosPersonales?.nombres || user?.username}
             </h1>
-            <p className="text-slate-200 text-sm mt-2 max-w-xl font-normal leading-relaxed">
+            <p className="text-blue-100 text-sm mt-2 max-w-xl font-normal leading-relaxed">
               Mantén actualizados tus antecedentes personales, certificaciones académicas y trayectoria laboral en el repositorio oficial de profesionales.
             </p>
           </div>
 
           {/* Tarjetas de Resumen de Progreso */}
-          <div className="grid grid-cols-3 gap-3 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 text-center min-w-[280px]">
+          <div className="grid grid-cols-3 gap-3 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/20 text-center min-w-[280px]">
             <div className="p-2">
               <span className="block text-3xl font-black font-display text-white">
                 {hasRut ? '1' : '0'}
               </span>
-              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-slate-300">
+              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-blue-200">
                 RUN Validado
               </span>
             </div>
-            <div className="p-2 border-x border-white/15">
+            <div className="p-2 border-x border-white/20">
               <span className="block text-3xl font-black font-display text-white">
                 {postitulos.length}
               </span>
-              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-slate-300">
+              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-blue-200">
                 Postítulos
               </span>
             </div>
@@ -149,7 +152,7 @@ export const CandidatePortal: React.FC = () => {
               <span className="block text-3xl font-black font-display text-white">
                 {experiencias.length}
               </span>
-              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-slate-300">
+              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-blue-200">
                 Experiencias
               </span>
             </div>
@@ -161,11 +164,12 @@ export const CandidatePortal: React.FC = () => {
       <div className="flex items-center gap-2 border-b border-republicano-border pb-2 overflow-x-auto">
         <button
           onClick={() => setActiveSubTab('personal')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all ${
+          className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
             activeSubTab === 'personal'
-              ? 'bg-republicano-navy text-white shadow-md'
-              : 'text-republicano-gray hover:text-republicano-navy hover:bg-white'
+              ? 'text-white shadow-md'
+              : 'text-slate-600 bg-white/80 hover:shadow-sm'
           }`}
+          style={activeSubTab === 'personal' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
         >
           <User className="w-4 h-4" />
           <span>1. Datos Personales</span>
@@ -176,11 +180,12 @@ export const CandidatePortal: React.FC = () => {
 
         <button
           onClick={() => setActiveSubTab('postitulos')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all ${
+          className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
             activeSubTab === 'postitulos'
-              ? 'bg-republicano-navy text-white shadow-md'
-              : 'text-republicano-gray hover:text-republicano-navy hover:bg-white'
+              ? 'text-white shadow-md'
+              : 'text-slate-600 bg-white/80 hover:shadow-sm'
           }`}
+          style={activeSubTab === 'postitulos' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
         >
           <GraduationCap className="w-4 h-4" />
           <span>2. Postítulos ({postitulos.length})</span>
@@ -188,11 +193,12 @@ export const CandidatePortal: React.FC = () => {
 
         <button
           onClick={() => setActiveSubTab('experiencias')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all ${
+          className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
             activeSubTab === 'experiencias'
-              ? 'bg-republicano-navy text-white shadow-md'
-              : 'text-republicano-gray hover:text-republicano-navy hover:bg-white'
+              ? 'text-white shadow-md'
+              : 'text-slate-600 bg-white/80 hover:shadow-sm'
           }`}
+          style={activeSubTab === 'experiencias' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
         >
           <Briefcase className="w-4 h-4" />
           <span>3. Experiencia Laboral ({experiencias.length})</span>

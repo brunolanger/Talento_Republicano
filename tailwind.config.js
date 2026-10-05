@@ -8,16 +8,18 @@ export default {
     extend: {
       colors: {
         republicano: {
-          navy: '#1a1449',      // Azul Noche oscuro característico
-          blue: '#28466d',      // Azul tradicional
+          logoBlue: '#2b456d',  // Azul exacto del logo SVG
+          logoRed: '#ad0e24',   // Rojo exacto del logo SVG
+          navy: '#1a1449',      // Azul Noche oscuro
+          blue: '#2b456d',      // Azul oficial del partido
           dark: '#032642',      // Azul profundo
           cyan: '#0076ce',      // Azul vivo / resalte
-          red: '#b11025',       // Rojo oficial
+          red: '#ad0e24',       // Rojo oficial
           crimson: '#bd1218',   // Rojo vivo base
           light: '#ebeff6',     // Fondo gris azulado oficial
           card: '#f8fafd',
           gray: '#5f6b82',      // Gris intermedio
-          border: 'rgba(26, 20, 73, 0.12)',
+          border: 'rgba(43, 69, 109, 0.15)',
         },
       },
       fontFamily: {

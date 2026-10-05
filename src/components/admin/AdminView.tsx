@@ -89,7 +89,7 @@ export const AdminView: React.FC = () => {
         <button
           onClick={loadData}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-republicano-light hover:bg-slate-200 text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors self-start md:self-auto border border-slate-200"
+          className="btn-republicano-secondary inline-flex items-center gap-2 px-5 py-2.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors self-start md:self-auto cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Actualizar Datos</span>
@@ -259,7 +259,7 @@ export const AdminView: React.FC = () => {
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <button
                           onClick={() => handleOpenDetail(c)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-republicano-light hover:bg-republicano-navy hover:text-white text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all"
+                          className="btn-republicano-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Ver Ficha</span>

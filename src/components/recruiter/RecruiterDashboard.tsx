@@ -80,7 +80,7 @@ export const RecruiterDashboard: React.FC = () => {
         <button
           onClick={loadCandidates}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-republicano-light hover:bg-slate-200 text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors self-start md:self-auto border border-slate-200"
+          className="btn-republicano-secondary inline-flex items-center gap-2 px-5 py-2.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors self-start md:self-auto cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Actualizar Datos</span>
@@ -213,7 +213,7 @@ export const RecruiterDashboard: React.FC = () => {
                   <div className="mt-5 pt-3 border-t border-slate-100">
                     <button
                       onClick={() => handleOpenDetail(candidate)}
-                      className="w-full py-2.5 px-3 bg-republicano-light hover:bg-republicano-navy hover:text-white text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all flex items-center justify-center gap-1.5"
+                      className="btn-republicano-secondary w-full py-2.5 px-3 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Ver Ficha Curricular Completa</span>

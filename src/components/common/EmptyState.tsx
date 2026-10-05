@@ -26,9 +26,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       {actionText && onAction && (
         <button
           onClick={onAction}
-          className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition-colors"
+          className="btn-republicano-primary inline-flex items-center px-4 py-2 text-xs font-bold font-condensed uppercase tracking-wider rounded-full shadow-sm transition-all cursor-pointer"
+          style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
         >
-          {actionText}
+          <span className="text-white">{actionText}</span>
         </button>
       )}
     </div>

@@ -116,14 +116,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 px-4 bg-republicano-navy hover:bg-republicano-blue active:bg-slate-900 text-white font-bold font-condensed uppercase tracking-wider text-base rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+          className="btn-republicano-primary w-full py-3.5 px-4 font-bold font-condensed uppercase tracking-wider text-base rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50 cursor-pointer"
+          style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
         >
           {loading ? (
-            <span>Ingresando...</span>
+            <span className="text-white">Ingresando...</span>
           ) : (
             <>
-              <span>Iniciar Sesión</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              <span className="text-white">Iniciar Sesión</span>
+              <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
             </>
           )}
         </button>
@@ -138,18 +139,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           <button
             type="button"
             onClick={() => handleQuickFill('Admin', 'nuevo123')}
-            className="px-2.5 py-2 text-xs bg-slate-50 hover:bg-red-50 hover:border-red-200 text-slate-700 hover:text-republicano-red rounded-xl transition-colors border border-slate-200 flex flex-col items-center"
+            className="btn-republicano-secondary px-2.5 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
           >
             <span className="font-bold font-condensed uppercase text-sm">Administrador</span>
-            <span className="text-[11px] text-slate-400">Admin / nuevo123</span>
+            <span className="text-[11px] opacity-75">Admin / nuevo123</span>
           </button>
           <button
             type="button"
             onClick={() => handleQuickFill('Reclutador', 'nuevo123')}
-            className="px-2.5 py-2 text-xs bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-slate-700 hover:text-republicano-blue rounded-xl transition-colors border border-slate-200 flex flex-col items-center"
+            className="btn-republicano-secondary px-2.5 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
           >
             <span className="font-bold font-condensed uppercase text-sm">Reclutador</span>
-            <span className="text-[11px] text-slate-400">Reclutador / nuevo123</span>
+            <span className="text-[11px] opacity-75">Reclutador / nuevo123</span>
           </button>
         </div>
       </div>

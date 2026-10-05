@@ -156,14 +156,15 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 px-4 bg-republicano-red hover:bg-republicano-crimson active:bg-red-900 text-white font-bold font-condensed uppercase tracking-wider text-base rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+          className="btn-republicano-red w-full py-3.5 px-4 font-bold font-condensed uppercase tracking-wider text-base rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50 cursor-pointer"
+          style={{ backgroundColor: '#ad0e24', color: '#ffffff' }}
         >
           {loading ? (
-            <span>Creando cuenta...</span>
+            <span className="text-white">Creando cuenta...</span>
           ) : (
             <>
-              <span>Registrarse como Candidato</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              <span className="text-white">Registrarse como Candidato</span>
+              <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
             </>
           )}
         </button>
