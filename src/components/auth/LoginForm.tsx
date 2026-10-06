@@ -154,20 +154,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Enlace a Registro */}
-      {onSwitchToRegister && (
-        <div className="mt-6 text-center text-xs text-slate-600 font-medium">
-          ¿No tienes una cuenta de candidato?{' '}
-          <button
-            type="button"
-            onClick={onSwitchToRegister}
-            className="font-bold text-republicano-red hover:underline ml-1"
-          >
-            Regístrate aquí
-          </button>
-        </div>
-      )}
     </div>
   );
 };

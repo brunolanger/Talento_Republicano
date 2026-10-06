@@ -6,8 +6,7 @@ import {
   FileText, 
   Users, 
   BarChart3, 
-  Sparkles,
-  ArrowRight
+  Sparkles
 } from 'lucide-react';
 import { Badge } from '../common/Badge';
 
@@ -15,7 +14,7 @@ interface NavbarProps {
   currentTab: string;
   onSelectTab: (tab: string) => void;
   onOpenLogin: () => void;
-  onOpenRegister: () => void;
+  onOpenRegister?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -57,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
             <div className="hidden sm:block pl-3 border-l-2 border-slate-200">
               <span className="block text-[11px] font-black font-condensed tracking-wider uppercase text-republicano-navy leading-none">
-                Plataforma de Selección
+                Plataforma de Información
               </span>
               <span className="block text-[15px] font-extrabold font-display text-republicano-red tracking-tight leading-tight mt-0.5">
                 Talento Republicano
@@ -238,14 +237,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="btn-republicano-secondary px-4 py-2 text-sm font-bold uppercase font-condensed tracking-wider rounded-full transition-colors cursor-pointer"
                 >
                   Iniciar Sesión
-                </button>
-                <button
-                  onClick={onOpenRegister}
-                  className="btn-republicano-red px-5 py-2.5 text-sm font-bold uppercase font-condensed tracking-wider text-white rounded-full shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                  style={{ backgroundColor: '#ad0e24', color: '#ffffff' }}
-                >
-                  <span className="text-white">Postular</span>
-                  <ArrowRight className="w-4 h-4 text-white" />
                 </button>
               </div>
             )}
