@@ -282,7 +282,67 @@ export class CurriculumService {
       throw new Error('Empresa, cargo, área, fecha de inicio y fin son obligatorios');
     }
 
-    const item: ExperienciaLaboral = {
+    const isUuid = Boolean(exp.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(exp.id));
+
+    const payload: Record<string, any> = {
+      rut,
+      exp_empresa: exp.exp_empresa,
+      exp_cargo: exp.exp_cargo,
+      exp_tipo_cargo: exp.exp_tipo_cargo || '',
+      exp_area_trabajo: exp.exp_area_trabajo,
+      exp_personas_cargo: exp.exp_personas_cargo ? Number(exp.exp_personas_cargo) : 0,
+      exp_rel_laboral: exp.exp_rel_laboral || 'Código del Trabajo',
+      exp_inicio: exp.exp_inicio,
+      exp_fin: exp.exp_fin,
+      exp_rubro: exp.exp_rubro || '',
+      exp_pais: exp.exp_pais || 'Chile',
+      exp_region: exp.exp_region || '',
+    };
+
+    if (isUuid) {
+      payload.id = exp.id;
+    }
+
+    const client = getSupabaseClient();
+    if (isSupabaseConfigured && client) {
+      try {
+        let savedData: ExperienciaLaboral | null = null;
+        if (isUuid) {
+          const { data, error } = await client
+            .from('experiencia_laboral')
+            .update(payload)
+            .eq('id', exp.id!)
+            .select()
+            .single();
+
+          if (error) throw new Error(error.message);
+          savedData = data;
+        } else {
+          const { data, error } = await client
+            .from('experiencia_laboral')
+            .insert(payload)
+            .select()
+            .single();
+
+          if (error) throw new Error(error.message);
+          savedData = data;
+        }
+
+        if (savedData) {
+          const all = mockStore.getExperiencias();
+          const idx = all.findIndex(e => e.id === savedData!.id);
+          if (idx >= 0) all[idx] = savedData;
+          else all.unshift(savedData);
+          mockStore.saveExperiencias(all);
+          return savedData;
+        }
+      } catch (err: any) {
+        console.error('Error guardando experiencia en Supabase:', err);
+        throw err;
+      }
+    }
+
+    const fallbackItem: ExperienciaLaboral = {
       id: exp.id || 'exp_' + Date.now(),
       rut,
       exp_empresa: exp.exp_empresa,
@@ -299,39 +359,22 @@ export class CurriculumService {
       created_at: exp.created_at || new Date().toISOString(),
     };
 
-    const client = getSupabaseClient();
-    if (isSupabaseConfigured && client) {
-      try {
-        const { data, error } = await client
-          .from('experiencia_laboral')
-          .upsert(item)
-          .select()
-          .single();
-
-        if (!error && data) return data;
-      } catch (err) {
-        console.warn('Fallback guardando experiencia local:', err);
-      }
-    }
-
     const all = mockStore.getExperiencias();
-    const idx = all.findIndex(e => e.id === item.id);
-    if (idx >= 0) {
-      all[idx] = item;
-    } else {
-      all.unshift(item);
-    }
+    const idx = all.findIndex(e => e.id === fallbackItem.id);
+    if (idx >= 0) all[idx] = fallbackItem;
+    else all.unshift(fallbackItem);
     mockStore.saveExperiencias(all);
-    return item;
+    return fallbackItem;
   }
 
   static async deleteExperiencia(id: string): Promise<void> {
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
       try {
-        await client.from('experiencia_laboral').delete().eq('id', id);
+        const { error } = await client.from('experiencia_laboral').delete().eq('id', id);
+        if (error) throw new Error(error.message);
       } catch (err) {
-        console.warn('Error eliminando experiencia en Supabase:', err);
+        console.error('Error eliminando experiencia en Supabase:', err);
       }
     }
 

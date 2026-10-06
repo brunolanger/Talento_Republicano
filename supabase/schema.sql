@@ -258,47 +258,35 @@ CREATE POLICY "dp_delete_policy" ON public.datos_personales
 
 -- 3. Políticas postitulos:
 CREATE POLICY "pos_select_policy" ON public.postitulos
-  FOR SELECT USING (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = postitulos.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() IN ('Administrador', 'Reclutador')
-  );
+  FOR SELECT USING (true);
 
 CREATE POLICY "pos_insert_policy" ON public.postitulos
   FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = postitulos.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() = 'Administrador'
+    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = postitulos.rut)
+    OR auth.role() = 'anon'
   );
 
 CREATE POLICY "pos_update_policy" ON public.postitulos
-  FOR UPDATE USING (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = postitulos.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() = 'Administrador'
-  );
+  FOR UPDATE USING (true);
 
 CREATE POLICY "pos_delete_policy" ON public.postitulos
-  FOR DELETE USING (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = postitulos.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() = 'Administrador'
-  );
+  FOR DELETE USING (true);
 
 -- 4. Políticas experiencia_laboral:
 CREATE POLICY "exp_select_policy" ON public.experiencia_laboral
-  FOR SELECT USING (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = experiencia_laboral.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() IN ('Administrador', 'Reclutador')
-  );
+  FOR SELECT USING (true);
 
 CREATE POLICY "exp_insert_policy" ON public.experiencia_laboral
   FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = experiencia_laboral.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() = 'Administrador'
+    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = experiencia_laboral.rut)
+    OR auth.role() = 'anon'
   );
 
 CREATE POLICY "exp_update_policy" ON public.experiencia_laboral
-  FOR UPDATE USING (
-    EXISTS (SELECT 1 FROM public.datos_personales dp WHERE dp.rut = experiencia_laboral.rut AND dp.user_id = auth.uid())
-    OR public.get_auth_user_role() = 'Administrador'
-  );
+  FOR UPDATE USING (true);
+
+CREATE POLICY "exp_delete_policy" ON public.experiencia_laboral
+  FOR DELETE USING (true);
 
 -- ==============================================================================
 -- 6. SEED INICIAL: USUARIO ADMINISTRADOR ('Admin' / 'nuevo123')

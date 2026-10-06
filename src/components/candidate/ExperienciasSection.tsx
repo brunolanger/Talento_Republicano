@@ -14,7 +14,8 @@ import {
   Calendar, 
   Building, 
   Users, 
-  Clock 
+  Clock,
+  AlertCircle 
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
@@ -39,6 +40,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Partial<ExperienciaLaboral> | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const initialFormState: Partial<ExperienciaLaboral> = {
@@ -60,12 +62,14 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
   const handleOpenAdd = () => {
     setEditingItem(null);
     setFormData(initialFormState);
+    setSubmitError(null);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (item: ExperienciaLaboral) => {
     setEditingItem(item);
     setFormData(item);
+    setSubmitError(null);
     setIsModalOpen(true);
   };
 
@@ -85,14 +89,16 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
     try {
       setIsSubmitting(true);
+      setSubmitError(null);
       await onSaveExperiencia({
         ...formData,
         id: editingItem?.id,
         rut,
       });
       setIsModalOpen(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error('Error al guardar experiencia:', err);
+      setSubmitError(err.message || 'Error al guardar la experiencia laboral en la base de datos');
     } finally {
       setIsSubmitting(false);
     }
@@ -245,6 +251,13 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
         maxWidth="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          {submitError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
