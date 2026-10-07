@@ -314,7 +314,9 @@ BEGIN
       created_at,
       updated_at,
       confirmation_token,
-      recovery_token
+      recovery_token,
+      email_change_token_new,
+      email_change
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       v_admin_id,
@@ -327,6 +329,8 @@ BEGIN
       format('{"username":"%s","rol":"Administrador"}', v_admin_username)::jsonb,
       now(),
       now(),
+      '',
+      '',
       '',
       ''
     );
@@ -383,7 +387,9 @@ BEGIN
       created_at,
       updated_at,
       confirmation_token,
-      recovery_token
+      recovery_token,
+      email_change_token_new,
+      email_change
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       'a0000000-0000-0000-0000-000000000002',
@@ -396,6 +402,8 @@ BEGIN
       '{"username":"Reclutador","rol":"Reclutador"}'::jsonb,
       now(),
       now(),
+      '',
+      '',
       '',
       ''
     );
