@@ -135,22 +135,30 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-condensed text-center mb-2.5">
           Accesos Rápidos de Demostración
         </p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => handleQuickFill('Admin', 'nuevo123')}
-            className="btn-republicano-secondary px-2.5 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
+            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
           >
-            <span className="font-bold font-condensed uppercase text-sm">Administrador</span>
-            <span className="text-[11px] opacity-75">Admin / nuevo123</span>
+            <span className="font-bold font-condensed uppercase text-xs">Admin</span>
+            <span className="text-[10px] opacity-75">nuevo123</span>
           </button>
           <button
             type="button"
             onClick={() => handleQuickFill('Reclutador', 'nuevo123')}
-            className="btn-republicano-secondary px-2.5 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
+            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
           >
-            <span className="font-bold font-condensed uppercase text-sm">Reclutador</span>
-            <span className="text-[11px] opacity-75">Reclutador / nuevo123</span>
+            <span className="font-bold font-condensed uppercase text-xs">Reclutador</span>
+            <span className="text-[10px] opacity-75">nuevo123</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickFill('Candidato', 'nuevo123')}
+            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
+          >
+            <span className="font-bold font-condensed uppercase text-xs">Candidato</span>
+            <span className="text-[10px] opacity-75">nuevo123</span>
           </button>
         </div>
       </div>

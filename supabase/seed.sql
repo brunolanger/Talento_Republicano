@@ -11,14 +11,14 @@ BEGIN
   -- Candidato 1: Ingeniero Civil en Informática
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'candidato1@test.cl') THEN
     INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token)
-    VALUES ('00000000-0000-0000-0000-000000000000', v_user1_id, 'authenticated', 'authenticated', 'candidato1@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"gonzalo_perez","rol":"Usuario"}'::jsonb, now(), now(), '', '');
+    VALUES ('00000000-0000-0000-0000-000000000000', v_user1_id, 'authenticated', 'authenticated', 'candidato1@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"Candidato","rol":"Usuario"}'::jsonb, now(), now(), '', '');
     
     INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
     VALUES (v_user1_id, v_user1_id, format('{"sub":"%s","email":"%s"}', v_user1_id, 'candidato1@test.cl')::jsonb, 'email', v_user1_id, now(), now(), now()) ON CONFLICT (provider, provider_id) DO NOTHING;
   END IF;
 
   INSERT INTO public.perfiles_usuarios (id, username, email, rol)
-  VALUES (v_user1_id, 'gonzalo_perez', 'candidato1@test.cl', 'Usuario') ON CONFLICT (id) DO NOTHING;
+  VALUES (v_user1_id, 'Candidato', 'candidato1@test.cl', 'Usuario') ON CONFLICT (id) DO NOTHING;
 
   -- Candidato 2: Abogada / Ciencias Políticas
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'candidato2@test.cl') THEN

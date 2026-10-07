@@ -31,7 +31,7 @@ const DEFAULT_USERS: StoredUser[] = [
   },
   {
     id: 'b0000000-0000-0000-0000-000000000001',
-    username: 'gonzalo_perez',
+    username: 'Candidato',
     email: 'candidato1@test.cl',
     rol: 'Usuario',
     passwordHash: 'nuevo123',

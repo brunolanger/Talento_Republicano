@@ -19,6 +19,9 @@ export class AuthService {
     if (trimmed.toLowerCase() === 'reclutador') {
       return 'reclutador@local.test';
     }
+    if (trimmed.toLowerCase() === 'candidato') {
+      return 'candidato1@test.cl';
+    }
 
     const client = getSupabaseClient();
     if (client) {
