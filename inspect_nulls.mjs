@@ -14,9 +14,6 @@ async function run() {
   await client.query(`DELETE FROM auth.users WHERE email = 'test_candidato_999@test.cl';`);
   console.log('Cleaned up test_candidato_999@test.cl');
   await client.end();
-}
-
-run().catch(console.error);
 
   // Test with Supabase client
   const { createClient } = await import('@supabase/supabase-js');
@@ -32,15 +29,14 @@ run().catch(console.error);
   ];
 
   for (const acc of testAccounts) {
-    console.log(`Testing login for ${acc.email}...`);
     const { data, error } = await supabase.auth.signInWithPassword({
       email: acc.email,
       password: acc.password
     });
     if (error) {
-      console.error(`FAILED ${acc.email}:`, error.message, error.status);
+      console.error(`FAILED ${acc.email}:`, error.message);
     } else {
-      console.log(`SUCCESS ${acc.email}! User ID:`, data.user?.id);
+      console.log(`CONFIRMED LOGIN OK ${acc.email}! User ID:`, data.user?.id);
     }
   }
 }
