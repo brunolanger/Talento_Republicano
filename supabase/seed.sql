@@ -10,8 +10,8 @@ DECLARE
 BEGIN
   -- Candidato 1: Ingeniero Civil en Informática
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'candidato1@test.cl') THEN
-    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token)
-    VALUES ('00000000-0000-0000-0000-000000000000', v_user1_id, 'authenticated', 'authenticated', 'candidato1@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"Candidato","rol":"Usuario"}'::jsonb, now(), now(), '', '');
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+    VALUES ('00000000-0000-0000-0000-000000000000', v_user1_id, 'authenticated', 'authenticated', 'candidato1@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"Candidato","rol":"Usuario"}'::jsonb, now(), now(), '', '', '', '');
     
     INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
     VALUES (v_user1_id, v_user1_id, format('{"sub":"%s","email":"%s"}', v_user1_id, 'candidato1@test.cl')::jsonb, 'email', v_user1_id, now(), now(), now()) ON CONFLICT (provider, provider_id) DO NOTHING;
@@ -22,8 +22,8 @@ BEGIN
 
   -- Candidato 2: Abogada / Ciencias Políticas
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'candidato2@test.cl') THEN
-    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token)
-    VALUES ('00000000-0000-0000-0000-000000000000', v_user2_id, 'authenticated', 'authenticated', 'candidato2@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"carolina_matthei","rol":"Usuario"}'::jsonb, now(), now(), '', '');
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+    VALUES ('00000000-0000-0000-0000-000000000000', v_user2_id, 'authenticated', 'authenticated', 'candidato2@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"carolina_matthei","rol":"Usuario"}'::jsonb, now(), now(), '', '', '', '');
     
     INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
     VALUES (v_user2_id, v_user2_id, format('{"sub":"%s","email":"%s"}', v_user2_id, 'candidato2@test.cl')::jsonb, 'email', v_user2_id, now(), now(), now()) ON CONFLICT (provider, provider_id) DO NOTHING;
@@ -34,8 +34,8 @@ BEGIN
 
   -- Candidato 3: Administrador Público / Magíster en Gestión
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'candidato3@test.cl') THEN
-    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token)
-    VALUES ('00000000-0000-0000-0000-000000000000', v_user3_id, 'authenticated', 'authenticated', 'candidato3@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"rodrigo_silva","rol":"Usuario"}'::jsonb, now(), now(), '', '');
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+    VALUES ('00000000-0000-0000-0000-000000000000', v_user3_id, 'authenticated', 'authenticated', 'candidato3@test.cl', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"rodrigo_silva","rol":"Usuario"}'::jsonb, now(), now(), '', '', '', '');
     
     INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
     VALUES (v_user3_id, v_user3_id, format('{"sub":"%s","email":"%s"}', v_user3_id, 'candidato3@test.cl')::jsonb, 'email', v_user3_id, now(), now(), now()) ON CONFLICT (provider, provider_id) DO NOTHING;
