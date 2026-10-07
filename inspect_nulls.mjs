@@ -11,19 +11,12 @@ async function run() {
   const testU = (await client.query(`SELECT * FROM auth.users WHERE email = 'test_candidato_999@test.cl';`)).rows[0];
   const adminU = (await client.query(`SELECT * FROM auth.users WHERE email = 'admin@local.test';`)).rows[0];
 
-  console.log('Updating auth.users...');
-  const updateRes = await client.query(`
-    UPDATE auth.users
-    SET 
-      email_change_token_new = COALESCE(email_change_token_new, ''),
-      email_change = COALESCE(email_change, ''),
-      phone_change = COALESCE(phone_change, ''),
-      phone_change_token = COALESCE(phone_change_token, '')
-    RETURNING id, email, email_change_token_new, email_change;
-  `);
-  console.log('Updated users count:', updateRes.rowCount);
-
+  await client.query(`DELETE FROM auth.users WHERE email = 'test_candidato_999@test.cl';`);
+  console.log('Cleaned up test_candidato_999@test.cl');
   await client.end();
+}
+
+run().catch(console.error);
 
   // Test with Supabase client
   const { createClient } = await import('@supabase/supabase-js');
