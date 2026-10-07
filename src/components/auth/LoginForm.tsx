@@ -41,11 +41,20 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     }
   };
 
-  const handleQuickFill = (user: string, pass: string) => {
+  const handleQuickFill = async (user: string, pass: string) => {
     setIdentifier(user);
     setPassword(pass);
     setLocalError(null);
     clearError();
+    try {
+      await login({
+        identifier: user,
+        password: pass,
+      });
+      if (onSuccess) onSuccess();
+    } catch {
+      // Si falla, los campos quedan llenos para que el usuario pueda revisarlos o reintentar
+    }
   };
 
   return (
@@ -138,24 +147,27 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
+            disabled={loading}
             onClick={() => handleQuickFill('Admin', 'nuevo123')}
-            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
+            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer disabled:opacity-50"
           >
             <span className="font-bold font-condensed uppercase text-xs">Admin</span>
             <span className="text-[10px] opacity-75">nuevo123</span>
           </button>
           <button
             type="button"
+            disabled={loading}
             onClick={() => handleQuickFill('Reclutador', 'nuevo123')}
-            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
+            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer disabled:opacity-50"
           >
             <span className="font-bold font-condensed uppercase text-xs">Reclutador</span>
             <span className="text-[10px] opacity-75">nuevo123</span>
           </button>
           <button
             type="button"
+            disabled={loading}
             onClick={() => handleQuickFill('Candidato', 'nuevo123')}
-            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer"
+            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer disabled:opacity-50"
           >
             <span className="font-bold font-condensed uppercase text-xs">Candidato</span>
             <span className="text-[10px] opacity-75">nuevo123</span>
