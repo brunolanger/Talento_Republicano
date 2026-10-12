@@ -84,7 +84,7 @@ const MainLayout: React.FC = () => {
             {/* Logo en blanco */}
             <div className="flex items-center gap-4">
               <img 
-                src="/logo-republicano-blanco.svg" 
+                src="./logo-republicano-blanco.svg" 
                 alt="Partido Republicano" 
                 className="h-10 w-auto"
               />

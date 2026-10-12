@@ -62,7 +62,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       {/* Encabezado con Logo Oficial */}
       <div className="text-center mb-7">
         <img 
-          src="/logo-republicano.svg" 
+          src="./logo-republicano.svg" 
           alt="Partido Republicano" 
           className="h-12 w-auto mx-auto mb-4"
         />

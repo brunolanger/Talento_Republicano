@@ -55,7 +55,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
       {/* Encabezado */}
       <div className="text-center mb-7">
         <img 
-          src="/logo-republicano.svg" 
+          src="./logo-republicano.svg" 
           alt="Partido Republicano" 
           className="h-12 w-auto mx-auto mb-4"
         />

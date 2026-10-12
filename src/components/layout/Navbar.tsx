@@ -50,7 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-3.5 cursor-pointer group select-none"
           >
             <img 
-              src="/logo-republicano.svg" 
+              src="./logo-republicano.svg" 
               alt="Partido Republicano" 
               className="h-11 w-auto object-contain transition-transform group-hover:scale-[1.02]"
             />
