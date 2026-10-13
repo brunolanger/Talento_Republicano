@@ -22,6 +22,9 @@ export class AuthService {
     if (trimmed.toLowerCase() === 'candidato' || trimmed.toLowerCase() === 'gonzalo_perez') {
       return 'candidato1@test.cl';
     }
+    if (trimmed.toLowerCase() === 'blanger') {
+      return 'blanger@gmail.com';
+    }
 
     const client = getSupabaseClient();
     if (client) {

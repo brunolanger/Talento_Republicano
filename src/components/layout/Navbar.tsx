@@ -5,8 +5,7 @@ import {
   LogOut, 
   FileText, 
   Users, 
-  BarChart3, 
-  Sparkles
+  BarChart3
 } from 'lucide-react';
 import { Badge } from '../common/Badge';
 
@@ -23,7 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenLogin,
   onOpenRegister,
 }) => {
-  const { user, logout, switchDemoRole } = useAuth();
+  const { user, logout } = useAuth();
 
   const getRoleBadgeVariant = (rol: UserRole) => {
     switch (rol) {
@@ -154,59 +153,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             </nav>
           )}
 
-          {/* Menú de Usuario y Switcher de Prueba */}
+          {/* Menú de Usuario */}
           <div className="flex items-center gap-3">
-            {/* Switcher de Roles para testing rápido */}
-            <div className="hidden lg:flex items-center gap-1 bg-republicano-light p-1 rounded-full text-xs border border-slate-200">
-              <span className="text-republicano-gray px-2 flex items-center gap-1 font-semibold uppercase tracking-wider font-condensed">
-                <Sparkles className="w-3 h-3 text-republicano-red" /> Rol Demo:
-              </span>
-              <button
-                onClick={() => {
-                  switchDemoRole('Usuario');
-                  onSelectTab('candidate');
-                }}
-                className={`px-3 py-1 rounded-full font-condensed uppercase tracking-wider text-xs transition-all ${
-                  user?.rol === 'Usuario' 
-                    ? 'bg-republicano-navy shadow-sm text-white font-bold' 
-                    : 'text-republicano-gray hover:text-republicano-navy font-semibold'
-                }`}
-                title="Cambiar a rol Usuario (Candidato)"
-              >
-                Candidato
-              </button>
-              <button
-                onClick={() => {
-                  switchDemoRole('Administrador');
-                  onSelectTab('admin');
-                }}
-                className={`px-3 py-1 rounded-full font-condensed uppercase tracking-wider text-xs transition-all ${
-                  user?.rol === 'Administrador' 
-                    ? 'bg-republicano-red shadow-sm text-white font-bold' 
-                    : 'text-republicano-gray hover:text-republicano-navy font-semibold'
-                }`}
-                title="Cambiar a rol Administrador (Admin)"
-              >
-                Admin
-              </button>
-              <button
-                onClick={() => {
-                  switchDemoRole('Reclutador');
-                  onSelectTab('recruiter');
-                }}
-                className={`px-3 py-1 rounded-full font-condensed uppercase tracking-wider text-xs transition-all ${
-                  user?.rol === 'Reclutador' 
-                    ? 'bg-republicano-blue shadow-sm text-white font-bold' 
-                    : 'text-republicano-gray hover:text-republicano-navy font-semibold'
-                }`}
-                title="Cambiar a rol Reclutador"
-              >
-                Reclutador
-              </button>
-            </div>
-
             {user ? (
-              <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+              <div className="flex items-center gap-3">
                 <div className="text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     <span className="text-sm font-bold text-republicano-navy leading-none font-sans">

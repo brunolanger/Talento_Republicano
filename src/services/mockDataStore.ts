@@ -53,11 +53,36 @@ const DEFAULT_USERS: StoredUser[] = [
     passwordHash: 'nuevo123',
     created_at: new Date().toISOString(),
   },
+  {
+    id: 'b0000000-0000-0000-0000-000000000004',
+    username: 'blanger',
+    email: 'blanger@gmail.com',
+    rol: 'Usuario',
+    passwordHash: 'nuevo123',
+    created_at: new Date().toISOString(),
+  },
 ];
 
 const DEFAULT_DATOS: DatosPersonales[] = [
   {
     rut: '13961491-7',
+    user_id: 'b0000000-0000-0000-0000-000000000004',
+    nombres: 'Bruno',
+    apellido_paterno: 'Langer',
+    apellido_materno: '',
+    fec_nacimiento: '1985-04-12',
+    nacionalidad: 'Chilena',
+    genero: 'Masculino',
+    pais: 'Chile',
+    region: 'Metropolitana de Santiago',
+    comuna: 'Las Condes',
+    ciudad: 'Santiago',
+    direccion: 'Av. Apoquindo 4501',
+    email: 'blanger@gmail.com',
+    numero_cel: '+56 9 9123 4567',
+  },
+  {
+    rut: '14567890-0',
     user_id: 'b0000000-0000-0000-0000-000000000001',
     nombres: 'Gonzalo Andrés',
     apellido_paterno: 'Pérez',

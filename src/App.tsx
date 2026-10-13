@@ -93,7 +93,7 @@ const MainLayout: React.FC = () => {
                   Repositorio de Talento
                 </span>
                 <span className="block text-[11px] text-blue-100 font-medium">
-                  Red Curricular y Selección Profesional
+                  Red Curricular de Talento
                 </span>
               </div>
             </div>

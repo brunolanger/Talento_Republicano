@@ -111,7 +111,7 @@ export const CandidatePortal: React.FC = () => {
       >
         {/* Isotipo estrella oficial como marca de agua en blanco */}
         <img 
-          src="/isotipo.svg" 
+          src="./isotipo.svg" 
           alt="" 
           className="absolute -right-8 -bottom-8 w-60 h-60 opacity-15 pointer-events-none select-none brightness-200"
         />
@@ -120,7 +120,7 @@ export const CandidatePortal: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-bold font-condensed tracking-wider uppercase mb-3 text-white border border-white/20">
               <Shield className="w-3.5 h-3.5 text-white" />
-              <span>Respaldo Curricular y Red de Selección</span>
+              <span>Respaldo Curricular en Repositorio de Talento</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black font-display tracking-tight text-white drop-shadow-sm">
               Bienvenido, {datosPersonales?.nombres || user?.username}
@@ -131,16 +131,8 @@ export const CandidatePortal: React.FC = () => {
           </div>
 
           {/* Tarjetas de Resumen de Progreso */}
-          <div className="grid grid-cols-3 gap-3 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/20 text-center min-w-[280px]">
-            <div className="p-2">
-              <span className="block text-3xl font-black font-display text-white">
-                {hasRut ? '1' : '0'}
-              </span>
-              <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-blue-200">
-                RUN Validado
-              </span>
-            </div>
-            <div className="p-2 border-x border-white/20">
+          <div className="grid grid-cols-2 gap-3 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/20 text-center min-w-[220px]">
+            <div className="p-2 border-r border-white/20">
               <span className="block text-3xl font-black font-display text-white">
                 {postitulos.length}
               </span>

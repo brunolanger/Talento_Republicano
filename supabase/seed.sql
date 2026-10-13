@@ -7,6 +7,7 @@ DECLARE
   v_user1_id UUID := 'b0000000-0000-0000-0000-000000000001';
   v_user2_id UUID := 'b0000000-0000-0000-0000-000000000002';
   v_user3_id UUID := 'b0000000-0000-0000-0000-000000000003';
+  v_user4_id UUID := 'b0000000-0000-0000-0000-000000000004';
 BEGIN
   -- Candidato 1: Ingeniero Civil en Informática
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'candidato1@test.cl') THEN
@@ -44,14 +45,33 @@ BEGIN
   INSERT INTO public.perfiles_usuarios (id, username, email, rol)
   VALUES (v_user3_id, 'rodrigo_silva', 'candidato3@test.cl', 'Usuario') ON CONFLICT (id) DO NOTHING;
 
+  -- Candidato 4: Bruno Langer (blanger@gmail.com)
+  IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'blanger@gmail.com') THEN
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+    VALUES ('00000000-0000-0000-0000-000000000000', v_user4_id, 'authenticated', 'authenticated', 'blanger@gmail.com', crypt('nuevo123', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"blanger","rol":"Usuario"}'::jsonb, now(), now(), '', '', '', '');
+    
+    INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+    VALUES (v_user4_id, v_user4_id, format('{"sub":"%s","email":"%s"}', v_user4_id, 'blanger@gmail.com')::jsonb, 'email', v_user4_id, now(), now(), now()) ON CONFLICT (provider, provider_id) DO NOTHING;
+  END IF;
+
+  INSERT INTO public.perfiles_usuarios (id, username, email, rol)
+  VALUES (v_user4_id, 'blanger', 'blanger@gmail.com', 'Usuario') ON CONFLICT (id) DO NOTHING;
+
   -- Limpiar ruts anteriores si hubo pruebas
   DELETE FROM public.datos_personales WHERE rut IN ('16452890-3', '15321876-K');
 
-  -- Insertar Datos Personales (Candidato 1: 13961491-7)
+  -- Insertar Datos Personales (Bruno Langer: 13961491-7)
   INSERT INTO public.datos_personales (
     rut, user_id, nombres, apellido_paterno, apellido_materno, fec_nacimiento, nacionalidad, genero, pais, region, comuna, ciudad, direccion, email
   ) VALUES (
-    '13961491-7', v_user1_id, 'Gonzalo Andrés', 'Pérez', 'Lagos', '1985-04-12', 'Chilena', 'Masculino', 'Chile', 'Metropolitana de Santiago', 'Las Condes', 'Santiago', 'Av. Apoquindo 4501', 'candidato1@test.cl'
+    '13961491-7', v_user4_id, 'Bruno', 'Langer', '', '1985-04-12', 'Chilena', 'Masculino', 'Chile', 'Metropolitana de Santiago', 'Las Condes', 'Santiago', 'Av. Apoquindo 4501', 'blanger@gmail.com'
+  ) ON CONFLICT (rut) DO UPDATE SET user_id = EXCLUDED.user_id, email = EXCLUDED.email;
+
+  -- Insertar Datos Personales (Candidato 1 Demo: 14567890-0)
+  INSERT INTO public.datos_personales (
+    rut, user_id, nombres, apellido_paterno, apellido_materno, fec_nacimiento, nacionalidad, genero, pais, region, comuna, ciudad, direccion, email
+  ) VALUES (
+    '14567890-0', v_user1_id, 'Gonzalo Andrés', 'Pérez', 'Lagos', '1985-04-12', 'Chilena', 'Masculino', 'Chile', 'Metropolitana de Santiago', 'Las Condes', 'Santiago', 'Av. Apoquindo 4501', 'candidato1@test.cl'
   ) ON CONFLICT (rut) DO UPDATE SET user_id = EXCLUDED.user_id;
 
   INSERT INTO public.postitulos (rut, pos_pais, pos_tipo_institucion, pos_institucion, pos_titulo, pos_area_estudio, pos_tipo_postitulo, pos_horas)
