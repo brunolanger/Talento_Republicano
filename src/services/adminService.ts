@@ -91,6 +91,10 @@ export class AdminService {
    * Restricción: El usuario 'blanger' nunca puede ser eliminado.
    */
   static async deleteCandidate(candidate: CompleteCandidateProfile): Promise<boolean> {
+    if (!candidate) {
+      throw new Error("No se proporcionó un candidato válido para eliminar.");
+    }
+
     if (isProtectedUser(candidate)) {
       throw new Error("El usuario 'blanger' está protegido por el sistema y no puede ser eliminado.");
     }
@@ -156,13 +160,14 @@ export class AdminService {
 /**
  * Determina si un perfil de usuario corresponde a una cuenta protegida que no puede ser eliminada
  */
-export const isProtectedUser = (user: {
+export const isProtectedUser = (user?: {
   username?: string;
   user_email?: string;
   email?: string;
   datosPersonales?: { rut?: string } | null;
   rut?: string;
-}): boolean => {
+} | null): boolean => {
+  if (!user) return false;
   const username = (user.username || '').toLowerCase().trim();
   const email = (user.user_email || user.email || '').toLowerCase().trim();
   const rawRut = user.datosPersonales?.rut || user.rut || '';
