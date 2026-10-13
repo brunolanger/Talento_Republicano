@@ -70,7 +70,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           Ingreso a la Plataforma
         </h2>
         <p className="text-xs text-republicano-gray mt-1 font-medium">
-          Respaldo Curricular y Red de Talentos
+          Respaldo Curricular y Repositorio de Talento
         </p>
       </div>
 

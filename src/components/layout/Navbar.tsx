@@ -59,7 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Plataforma de Información
               </span>
               <span className="block text-[15px] font-extrabold font-display text-republicano-red tracking-tight leading-tight mt-0.5">
-                Talento Republicano
+                Repositorio de Talento
               </span>
             </div>
           </div>

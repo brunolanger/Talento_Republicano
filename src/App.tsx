@@ -90,7 +90,7 @@ const MainLayout: React.FC = () => {
               />
               <div className="pl-4 border-l border-white/25">
                 <span className="block text-xs font-bold font-condensed tracking-wider uppercase text-white">
-                  Talento Republicano
+                  Repositorio de Talento
                 </span>
                 <span className="block text-[11px] text-blue-100 font-medium">
                   Red Curricular y Selección Profesional

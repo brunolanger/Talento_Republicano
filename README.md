@@ -1,2 +1,2 @@
-# Talento_Republicano
+# Repositorio de Talento
 

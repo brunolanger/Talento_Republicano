@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PLATAFORMA DE RESPALDO CURRICULAR - TALENTO REPUBLICANO
+-- PLATAFORMA DE RESPALDO CURRICULAR - REPOSITORIO DE TALENTO
 -- Esquema de Base de Datos, Autenticación, Políticas RLS y Seed Inicial
 -- ==============================================================================
 
