@@ -3,23 +3,27 @@ import { CompleteCandidateProfile } from '../../types/curriculum.types';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { formatExperienceDuration } from '../../utils/dateCalculator';
+import { isProtectedUser } from '../../utils/userSecurity';
 import { 
   User, 
   GraduationCap, 
   Briefcase, 
   Mail, 
+  Trash2,
 } from 'lucide-react';
 
 interface CandidateDetailModalProps {
   candidate: CompleteCandidateProfile | null;
   isOpen: boolean;
   onClose: () => void;
+  onRequestDelete?: (candidate: CompleteCandidateProfile) => void;
 }
 
 export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   candidate,
   isOpen,
   onClose,
+  onRequestDelete,
 }) => {
   if (!candidate) return null;
 
@@ -198,7 +202,32 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
         </div>
 
         {/* Pie de modal */}
-        <div className="pt-4 border-t border-slate-100 flex justify-end">
+        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+          <div>
+            {onRequestDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onRequestDelete(candidate);
+                }}
+                disabled={isProtectedUser(candidate)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all shadow-xs ${
+                  isProtectedUser(candidate)
+                    ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
+                    : 'btn-republicano-red cursor-pointer hover:shadow-md'
+                }`}
+                title={
+                  isProtectedUser(candidate)
+                    ? 'Cuenta protegida: el usuario blanger no puede ser eliminado'
+                    : `Eliminar datos completos de ${candidate.username}`
+                }
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Eliminar Datos Completos</span>
+              </button>
+            )}
+          </div>
           <button
             onClick={onClose}
             className="btn-republicano-secondary px-6 py-2 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors cursor-pointer"

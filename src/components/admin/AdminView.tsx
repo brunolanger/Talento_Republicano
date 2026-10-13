@@ -335,6 +335,7 @@ export const AdminView: React.FC = () => {
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
                           <button
+                            type="button"
                             onClick={() => handleOpenDetail(c)}
                             className="btn-republicano-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all cursor-pointer"
                             title="Ver Ficha Completa"
@@ -343,24 +344,24 @@ export const AdminView: React.FC = () => {
                             <span>Ver Ficha</span>
                           </button>
 
-                          {isProtectedUser(c) ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold font-condensed uppercase tracking-wider text-slate-400 bg-slate-100 border border-slate-200 rounded-full cursor-not-allowed select-none"
-                              title="Cuenta protegida: el usuario blanger no puede ser eliminado"
-                            >
-                              <ShieldAlert className="w-3.5 h-3.5 text-slate-400" />
-                              <span>Protegido</span>
-                            </span>
-                          ) : (
-                            <button
-                              onClick={() => handleRequestDelete(c)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 transition-all cursor-pointer shadow-xs"
-                              title={`Eliminar cliente ${c.username}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Eliminar</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRequestDelete(c)}
+                            disabled={isProtectedUser(c)}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-all shadow-xs ${
+                              isProtectedUser(c)
+                                ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
+                                : 'btn-republicano-red cursor-pointer hover:shadow-md'
+                            }`}
+                            title={
+                              isProtectedUser(c)
+                                ? 'Cuenta protegida: el usuario blanger no puede ser eliminado'
+                                : `Eliminar datos completos de ${c.username}`
+                            }
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Eliminar</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -377,13 +378,14 @@ export const AdminView: React.FC = () => {
         candidate={selectedCandidate}
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
+        onRequestDelete={handleRequestDelete}
       />
 
       {/* Modal Confirmación de Eliminación */}
       <Modal
         isOpen={!!candidateToDelete}
         onClose={handleCancelDelete}
-        title="Confirmar Eliminación de Cliente"
+        title="Confirmar Eliminación de Usuario y Datos Completos"
         maxWidth="md"
       >
         {candidateToDelete && (
@@ -391,8 +393,8 @@ export const AdminView: React.FC = () => {
             <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
               <div className="text-xs text-rose-800 leading-relaxed">
-                <p className="font-bold text-sm mb-1 text-rose-900">¿Está seguro de eliminar este cliente?</p>
-                Esta acción eliminará de forma irreversible al usuario del sistema junto con todos sus antecedentes curriculares registrados (datos personales, postítulos y experiencias laborales).
+                <p className="font-bold text-sm mb-1 text-rose-900">¿Está seguro de eliminar este usuario?</p>
+                Esta acción eliminará de forma irreversible al usuario del sistema junto con <strong>todos sus antecedentes curriculares</strong> registrados (datos personales, {candidateToDelete.postitulos.length} postítulo(s) y {candidateToDelete.experiencias.length} experiencia(s) laboral(es)).
               </div>
             </div>
 
@@ -412,13 +414,19 @@ export const AdminView: React.FC = () => {
                 </div>
               )}
               {candidateToDelete.datosPersonales && (
-                <div className="flex justify-between items-center py-1">
+                <div className="flex justify-between items-center py-1 border-b border-slate-100">
                   <span className="text-slate-500 font-medium">Nombre Completo:</span>
                   <span className="font-semibold text-slate-800">
                     {`${candidateToDelete.datosPersonales.nombres} ${candidateToDelete.datosPersonales.apellido_paterno} ${candidateToDelete.datosPersonales.apellido_materno || ''}`.trim()}
                   </span>
                 </div>
               )}
+              <div className="flex justify-between items-center py-1 text-slate-600">
+                <span>Registros curriculares:</span>
+                <span className="font-semibold text-rose-700">
+                  {candidateToDelete.postitulos.length} postítulo(s) • {candidateToDelete.experiencias.length} exp. laboral(es)
+                </span>
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
@@ -444,7 +452,7 @@ export const AdminView: React.FC = () => {
                 ) : (
                   <>
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Sí, Eliminar Cliente</span>
+                    <span>Sí, Eliminar Datos Completos</span>
                   </>
                 )}
               </button>
