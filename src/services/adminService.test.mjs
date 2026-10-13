@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isProtectedUser } from './adminService.ts';
+import { isProtectedUser } from '../utils/userSecurity.ts';
 
 test('isProtectedUser - identifica correctamente al usuario protegido blanger', () => {
-  // 1. Por username exacto
+  // 1. Por username exacto (variaciones de mayúsculas/minúsculas y espacios)
   assert.equal(isProtectedUser({ username: 'blanger' }), true);
   assert.equal(isProtectedUser({ username: 'BLANGER' }), true);
   assert.equal(isProtectedUser({ username: '  blanger  ' }), true);
@@ -16,6 +16,7 @@ test('isProtectedUser - identifica correctamente al usuario protegido blanger', 
   assert.equal(isProtectedUser({ username: 'otro_user', rut: '13961491-7' }), true);
   assert.equal(isProtectedUser({ username: 'otro_user', rut: '13.961.491-7' }), true);
   assert.equal(isProtectedUser({ username: 'otro_user', datosPersonales: { rut: '13961491-7' } }), true);
+  assert.equal(isProtectedUser({ username: 'otro_user', datosPersonales: { rut: '13.961.491-7' } }), true);
 });
 
 test('isProtectedUser - permite candidatos regulares no protegidos', () => {
@@ -24,9 +25,10 @@ test('isProtectedUser - permite candidatos regulares no protegidos', () => {
   assert.equal(isProtectedUser({ username: 'admin', user_email: 'admin@local.test' }), false);
 });
 
-test('isProtectedUser - maneja datos nulos, vacíos o indefinidos de forma segura', () => {
+test('isProtectedUser - maneja datos nulos, vacíos o indefinidos de forma segura sin excepciones', () => {
   assert.equal(isProtectedUser(null), false);
   assert.equal(isProtectedUser(undefined), false);
   assert.equal(isProtectedUser({}), false);
   assert.equal(isProtectedUser({ username: '', user_email: '', datosPersonales: null }), false);
+  assert.equal(isProtectedUser({ username: undefined, user_email: undefined, datosPersonales: undefined }), false);
 });

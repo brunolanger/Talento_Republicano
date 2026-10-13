@@ -2,6 +2,7 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
 import { CompleteCandidateProfile, DatosPersonales, Postitulo, ExperienciaLaboral } from '../types/curriculum.types';
 import { mockStore } from './mockDataStore';
 import { calculateTotalExperienceYears } from '../utils/dateCalculator';
+import { isProtectedUser } from '../utils/userSecurity';
 
 export class AdminService {
   /**
@@ -157,21 +158,5 @@ export class AdminService {
   }
 }
 
-/**
- * Determina si un perfil de usuario corresponde a una cuenta protegida que no puede ser eliminada
- */
-export const isProtectedUser = (user?: {
-  username?: string;
-  user_email?: string;
-  email?: string;
-  datosPersonales?: { rut?: string } | null;
-  rut?: string;
-} | null): boolean => {
-  if (!user) return false;
-  const username = (user.username || '').toLowerCase().trim();
-  const email = (user.user_email || user.email || '').toLowerCase().trim();
-  const rawRut = user.datosPersonales?.rut || user.rut || '';
-  const rutClean = rawRut.replace(/[^0-9kK]/g, '').toLowerCase();
-
-  return username === 'blanger' || email === 'blanger@gmail.com' || rutClean === '139614917';
-};
+export { isProtectedUser } from '../utils/userSecurity';
+export type { ProtectedUserCheckInput } from '../utils/userSecurity';
