@@ -85,4 +85,88 @@ export class AdminService {
       ) || null
     );
   }
+
+  /**
+   * Elimina un usuario/candidato y toda su información curricular asociada
+   * Restricción: El usuario 'blanger' nunca puede ser eliminado.
+   */
+  static async deleteCandidate(candidate: CompleteCandidateProfile): Promise<boolean> {
+    if (isProtectedUser(candidate)) {
+      throw new Error("El usuario 'blanger' está protegido por el sistema y no puede ser eliminado.");
+    }
+
+    const client = getSupabaseClient();
+    const rut = candidate.datosPersonales?.rut;
+    const userId = candidate.user_id;
+
+    if (isSupabaseConfigured && client) {
+      try {
+        // 1. Limpieza de postítulos y experiencias por RUT si existen
+        if (rut) {
+          await client.from('postitulos').delete().eq('rut', rut);
+          await client.from('experiencia_laboral').delete().eq('rut', rut);
+          await client.from('datos_personales').delete().eq('rut', rut);
+        }
+
+        // 2. Limpieza de datos personales por user_id
+        if (userId) {
+          await client.from('datos_personales').delete().eq('user_id', userId);
+          const { error: userDeleteError } = await client
+            .from('perfiles_usuarios')
+            .delete()
+            .eq('id', userId);
+
+          if (userDeleteError) {
+            console.error('Error al eliminar perfil de usuario en Supabase:', userDeleteError);
+            throw new Error(userDeleteError.message || 'Error al eliminar usuario en base de datos');
+          }
+        }
+      } catch (err: any) {
+        console.warn('Advertencia en eliminación Supabase:', err);
+        if (err.message && err.message.includes('protegido')) {
+          throw err;
+        }
+      }
+    }
+
+    // 3. Actualizar almacenamiento local / fallback
+    const currentUsers = mockStore.getUsers();
+    mockStore.saveUsers(
+      currentUsers.filter(
+        u => u.id !== userId && u.username.toLowerCase() !== candidate.username.toLowerCase()
+      )
+    );
+
+    if (rut) {
+      mockStore.saveDatosPersonales(
+        mockStore.getDatosPersonales().filter(d => d.user_id !== userId && d.rut !== rut)
+      );
+      mockStore.savePostitulos(mockStore.getPostitulos().filter(p => p.rut !== rut));
+      mockStore.saveExperiencias(mockStore.getExperiencias().filter(e => e.rut !== rut));
+    } else if (userId) {
+      mockStore.saveDatosPersonales(
+        mockStore.getDatosPersonales().filter(d => d.user_id !== userId)
+      );
+    }
+
+    return true;
+  }
 }
+
+/**
+ * Determina si un perfil de usuario corresponde a una cuenta protegida que no puede ser eliminada
+ */
+export const isProtectedUser = (user: {
+  username?: string;
+  user_email?: string;
+  email?: string;
+  datosPersonales?: { rut?: string } | null;
+  rut?: string;
+}): boolean => {
+  const username = (user.username || '').toLowerCase().trim();
+  const email = (user.user_email || user.email || '').toLowerCase().trim();
+  const rawRut = user.datosPersonales?.rut || user.rut || '';
+  const rutClean = rawRut.replace(/[^0-9kK]/g, '').toLowerCase();
+
+  return username === 'blanger' || email === 'blanger@gmail.com' || rutClean === '139614917';
+};

@@ -235,6 +235,11 @@ CREATE POLICY "perfiles_update_policy" ON public.perfiles_usuarios
     auth.uid() = id OR public.get_auth_user_role() = 'Administrador'
   );
 
+CREATE POLICY "perfiles_delete_policy" ON public.perfiles_usuarios
+  FOR DELETE USING (
+    auth.uid() = id OR public.get_auth_user_role() = 'Administrador' OR auth.role() = 'anon'
+  );
+
 -- 2. Políticas datos_personales:
 -- Lectura: propio usuario o Administrador o Reclutador
 CREATE POLICY "dp_select_policy" ON public.datos_personales
