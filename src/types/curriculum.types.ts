@@ -14,6 +14,7 @@ export interface DatosPersonales {
   direccion?: string;
   email?: string;
   email_2?: string;
+  password?: string;
   numero_cel?: string;
   fono_fijo?: string;
   autorizo?: boolean;

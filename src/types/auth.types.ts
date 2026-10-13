@@ -5,6 +5,7 @@ export interface UserProfile {
   username: string;
   email: string;
   rol: UserRole;
+  password?: string;
   created_at?: string;
   updated_at?: string;
 }

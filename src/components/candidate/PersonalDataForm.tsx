@@ -4,7 +4,10 @@ import { validateRun, formatRunInput } from '../../utils/runValidator';
 import { 
   REGIONES_CHILE, 
   NACIONALIDADES, 
-  GENEROS 
+  GENEROS,
+  PAISES_MUNDO,
+  COMUNAS_POR_REGION,
+  TODAS_COMUNAS_CHILE
 } from '../../constants/catalogs';
 import { 
   CheckCircle2, 
@@ -40,6 +43,8 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     ciudad: 'Santiago',
     direccion: '',
     email: '',
+    email_2: '',
+    password: '',
     numero_cel: '',
   });
 
@@ -50,7 +55,11 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
   useEffect(() => {
     if (initialData) {
-      setFormData(initialData);
+      setFormData({
+        ...initialData,
+        email_2: initialData.email_2 || initialData.email || '',
+        password: initialData.password || '',
+      });
       if (initialData.rut) {
         const check = validateRun(initialData.rut);
         setRunValid(check.isValid);
@@ -84,11 +93,26 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     }
   };
 
+  const comunasDeRegion = formData.region && COMUNAS_POR_REGION[formData.region] 
+    ? COMUNAS_POR_REGION[formData.region] 
+    : [];
+
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    if (name === 'region') {
+      const nuevasComunas = COMUNAS_POR_REGION[value] || [];
+      const primera = nuevasComunas[0] || '';
+      setFormData(prev => ({ 
+        ...prev, 
+        region: value,
+        comuna: primera,
+        ciudad: primera
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -105,6 +129,11 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
 
     if (!formData.nombres || !formData.apellido_paterno) {
       setErrorMessage('Nombres y Apellido Paterno son obligatorios');
+      return;
+    }
+
+    if (formData.email && formData.email_2 && formData.email.trim().toLowerCase() !== formData.email_2.trim().toLowerCase()) {
+      setErrorMessage('Los correos electrónicos de contacto no coinciden');
       return;
     }
 
@@ -313,20 +342,22 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* País */}
+          {/* País de Residencia */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               País de Residencia <span className="text-republicano-red">*</span>
             </label>
-            <input
-              type="text"
+            <select
               name="pais"
               value={formData.pais || 'Chile'}
               onChange={handleInputChange}
-              maxLength={20}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
               required
-            />
+            >
+              {PAISES_MUNDO.map(p => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
           </div>
 
           {/* Región */}
@@ -338,7 +369,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               name="region"
               value={formData.region || 'Metropolitana de Santiago'}
               onChange={handleInputChange}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
               required
             >
               {REGIONES_CHILE.map(r => (
@@ -352,32 +383,61 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
               Comuna <span className="text-republicano-red">*</span>
             </label>
-            <input
-              type="text"
+            <select
               name="comuna"
               value={formData.comuna || ''}
               onChange={handleInputChange}
-              placeholder="Ej: Las Condes"
-              maxLength={30}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
               required
-            />
+            >
+              <option value="">Seleccione Comuna</option>
+              {formData.comuna && !comunasDeRegion.includes(formData.comuna) && !TODAS_COMUNAS_CHILE.includes(formData.comuna) && (
+                <option value={formData.comuna}>{formData.comuna}</option>
+              )}
+              {comunasDeRegion.length > 0 && (
+                <optgroup label={`Comunas de ${formData.region || 'la Región'}`}>
+                  {comunasDeRegion.map(c => (
+                    <option key={`com-reg-${c}`} value={c}>{c}</option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="Todas las Comunas de Chile">
+                {TODAS_COMUNAS_CHILE.map(c => (
+                  <option key={`com-all-${c}`} value={c}>{c}</option>
+                ))}
+              </optgroup>
+            </select>
           </div>
 
           {/* Ciudad */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              Ciudad
+              Ciudad <span className="text-republicano-red">*</span>
             </label>
-            <input
-              type="text"
+            <select
               name="ciudad"
               value={formData.ciudad || ''}
               onChange={handleInputChange}
-              placeholder="Ej: Santiago"
-              maxLength={30}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
-            />
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
+              required
+            >
+              <option value="">Seleccione Ciudad / Comuna</option>
+              {formData.ciudad && !comunasDeRegion.includes(formData.ciudad) && !TODAS_COMUNAS_CHILE.includes(formData.ciudad) && (
+                <option value={formData.ciudad}>{formData.ciudad}</option>
+              )}
+              {comunasDeRegion.length > 0 && (
+                <optgroup label={`Ciudades de ${formData.region || 'la Región'}`}>
+                  {comunasDeRegion.map(c => (
+                    <option key={`ciu-reg-${c}`} value={c}>{c}</option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="Todas las Comunas de Chile">
+                {TODAS_COMUNAS_CHILE.map(c => (
+                  <option key={`ciu-all-${c}`} value={c}>{c}</option>
+                ))}
+              </optgroup>
+            </select>
           </div>
 
           {/* Dirección */}
@@ -423,6 +483,22 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               value={formData.email || ''}
               onChange={handleInputChange}
               placeholder="candidato@correo.cl"
+              maxLength={100}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
+            />
+          </div>
+
+          {/* Confirmar Correo Electrónico */}
+          <div>
+            <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+              Confirmar Correo Electrónico
+            </label>
+            <input
+              type="email"
+              name="email_2"
+              value={formData.email_2 || ''}
+              onChange={handleInputChange}
+              placeholder="Reingrese su correo de contacto"
               maxLength={100}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />

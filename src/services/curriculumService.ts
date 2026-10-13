@@ -71,6 +71,7 @@ export class CurriculumService {
       direccion: datos.direccion || '',
       email: datos.email || '',
       email_2: datos.email_2 || '',
+      ...(datos.password ? { password: datos.password } : {}),
       numero_cel: datos.numero_cel || '',
       fono_fijo: datos.fono_fijo || '',
       autorizo: datos.autorizo ?? true,
@@ -101,6 +102,14 @@ export class CurriculumService {
         if (error) {
           throw new Error(error.message);
         }
+
+        if (datos.password) {
+          await client
+            .from('perfiles_usuarios')
+            .update({ password: datos.password })
+            .eq('id', userId);
+        }
+
         return data;
       } catch (err: any) {
         if (err.message && !err.message.includes('fetch')) {

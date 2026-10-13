@@ -97,3 +97,5 @@ export const GENEROS = [
   'No binario',
   'Prefiero no informar',
 ];
+
+export { PAISES_MUNDO, COMUNAS_POR_REGION, TODAS_COMUNAS_CHILE } from './locations';

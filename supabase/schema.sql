@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS public.perfiles_usuarios (
     username VARCHAR(50) UNIQUE NOT NULL,
     email TEXT,
     rol VARCHAR(20) NOT NULL DEFAULT 'Usuario' CHECK (rol IN ('Usuario', 'Administrador', 'Reclutador')),
+    password VARCHAR(20) DEFAULT 'nuevo123',
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS public.datos_personales (
     direccion VARCHAR(80),
     email VARCHAR(100),
     email_2 VARCHAR(100),
+    password VARCHAR(20) DEFAULT 'nuevo123',
     numero_cel VARCHAR(20),
     fono_fijo VARCHAR(20),
     autorizo BOOLEAN DEFAULT false,
