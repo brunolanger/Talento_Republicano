@@ -53,6 +53,7 @@ export interface ExperienciaLaboral {
   exp_empresa: string;
   exp_cargo: string;
   exp_tipo_cargo?: string;
+  exp_descripcion?: string; // Breve descripción o detalle del cargo (máx. 200 caracteres)
   exp_area_trabajo: string;
   exp_personas_cargo?: number;
   exp_rel_laboral: RelacionLaboral | string;

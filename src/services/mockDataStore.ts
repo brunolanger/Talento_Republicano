@@ -199,6 +199,7 @@ const DEFAULT_EXPERIENCIAS: ExperienciaLaboral[] = [
     exp_empresa: 'Ministerio de Hacienda',
     exp_cargo: 'Jefe de Proyectos TI',
     exp_tipo_cargo: 'Jefatura / Dirección',
+    exp_descripcion: 'Liderazgo de proyectos de modernización tecnológica e interoperabilidad estatal.',
     exp_area_trabajo: 'Tecnología',
     exp_personas_cargo: 8,
     exp_rel_laboral: 'Contrata',

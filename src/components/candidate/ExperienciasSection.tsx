@@ -47,6 +47,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
     exp_empresa: '',
     exp_cargo: '',
     exp_tipo_cargo: 'Especialista / Profesional',
+    exp_descripcion: '',
     exp_area_trabajo: 'Tecnología',
     exp_personas_cargo: 0,
     exp_rel_laboral: 'Código del Trabajo',
@@ -68,13 +69,16 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
   const handleOpenEdit = (item: ExperienciaLaboral) => {
     setEditingItem(item);
-    setFormData(item);
+    setFormData({
+      ...item,
+      exp_descripcion: item.exp_descripcion || '',
+    });
     setSubmitError(null);
     setIsModalOpen(true);
   };
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -217,6 +221,12 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                         </span>
                       ) : null}
                     </div>
+
+                    {item.exp_descripcion && (
+                      <p className="text-xs text-slate-600 mt-2.5 pt-2 border-t border-slate-200/60 leading-relaxed italic line-clamp-3">
+                        "{item.exp_descripcion}"
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -434,6 +444,33 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* Breve descripción o detalle del cargo (máx. 200 caracteres) */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy">
+                Descripción o Detalle del Cargo <span className="text-slate-400 font-normal font-sans">(Máx. 200 caracteres)</span>
+              </label>
+              <span className={`text-[11px] font-bold font-condensed tracking-wider ${
+                (formData.exp_descripcion?.length || 0) >= 200 
+                  ? 'text-republicano-red' 
+                  : (formData.exp_descripcion?.length || 0) >= 180 
+                    ? 'text-amber-600' 
+                    : 'text-slate-400'
+              }`}>
+                {(formData.exp_descripcion || '').length}/200
+              </span>
+            </div>
+            <textarea
+              name="exp_descripcion"
+              value={formData.exp_descripcion || ''}
+              onChange={handleInputChange}
+              placeholder="Ej: Liderazgo de equipo multidisciplinario, diseño de estrategias comerciales y gestión de presupuestos..."
+              maxLength={200}
+              rows={3}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800 resize-none transition-all placeholder:text-slate-400"
+            />
           </div>
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">

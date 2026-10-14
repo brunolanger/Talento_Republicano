@@ -186,6 +186,11 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                           <span>{exp.exp_personas_cargo} a cargo</span>
                         ) : null}
                       </div>
+                      {exp.exp_descripcion && (
+                        <p className="text-xs text-slate-600 mt-2 italic bg-slate-50 p-2 rounded-lg border border-slate-100">
+                          "{exp.exp_descripcion}"
+                        </p>
+                      )}
                     </div>
 
                     <div className="text-right sm:border-l sm:border-slate-100 sm:pl-4">

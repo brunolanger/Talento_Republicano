@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS public.experiencia_laboral (
     exp_empresa VARCHAR(100) NOT NULL,
     exp_cargo VARCHAR(100) NOT NULL,
     exp_tipo_cargo VARCHAR(100),
+    exp_descripcion VARCHAR(200), -- Breve descripción o detalle del cargo (máx. 200 caracteres)
     exp_area_trabajo VARCHAR(50) NOT NULL,
     exp_personas_cargo INT DEFAULT 0,
     exp_rel_laboral VARCHAR(30) NOT NULL, -- Titular, Contrata, Honorarios, Código del Trabajo, Suplentes, Otros Estatutos
