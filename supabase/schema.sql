@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS public.postitulos (
     pos_tipo_institucion VARCHAR(20), -- Universidad, Instituto Profesional, CFT, Otra Institución
     pos_institucion VARCHAR(50) NOT NULL,
     pos_titulo VARCHAR(80) NOT NULL,
-    pos_area_estudio VARCHAR(20) NOT NULL,
+    pos_area_estudio VARCHAR(100) NOT NULL,
     pos_tipo_postitulo VARCHAR(20), -- Diploma, Magister, Doctorado, Curso, Especialización
     pos_horas INT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
