@@ -46,7 +46,7 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
     pos_tipo_institucion: 'Universidad',
     pos_institucion: '',
     pos_titulo: '',
-    pos_area_estudio: 'Tecnología',
+    pos_area_estudio: '',
     pos_tipo_postitulo: 'Diploma',
     pos_horas: null,
   };

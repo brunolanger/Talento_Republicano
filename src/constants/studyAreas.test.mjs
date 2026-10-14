@@ -13,6 +13,12 @@ test('studyAreas - valida que existan exactamente 20 áreas de estudio represent
   // Verificar que no existan duplicados
   const uniqueAreas = new Set(AREAS_ESTUDIO_20);
   assert.equal(uniqueAreas.size, 20, 'No deben existir áreas de estudio duplicadas');
+
+  // Verificar que cada área sea válida y no exceda el límite de la BD (100 caracteres)
+  AREAS_ESTUDIO_20.forEach((area, index) => {
+    assert.ok(typeof area === 'string' && area.trim().length > 0, `Área #${index + 1} no es válida`);
+    assert.ok(area.length <= 100, `Área "${area}" excede los 100 caracteres permitidos`);
+  });
 });
 
 test('studyAreas - valida la correcta segmentación de las áreas', () => {
@@ -27,6 +33,18 @@ test('studyAreas - valida la correcta segmentación de las áreas', () => {
   }
 
   assert.equal(totalInSegments, 20, 'La suma de áreas en todos los segmentos debe ser exactamente 20');
+});
+
+test('studyAreas - valida que todas las 20 áreas pertenezcan a su respectivo segmento', () => {
+  const allSegmentAreas = SEGMENTOS_ESTUDIO.flatMap(s => s.areas);
+  assert.equal(allSegmentAreas.length, 20);
+
+  // Cada una de las 20 áreas debe resolverse a un segmento válido
+  for (const area of AREAS_ESTUDIO_20) {
+    const seg = getSegmentoByArea(area);
+    assert.ok(seg, `El área "${area}" debe tener un segmento asociado`);
+    assert.ok(seg.areas.includes(area), `El segmento "${seg.nombre}" debe incluir el área "${area}"`);
+  }
 });
 
 test('studyAreas - getSegmentoByArea busca correctamente por coincidencia exacta y parcial', () => {
