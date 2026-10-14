@@ -3,7 +3,8 @@ import { RecruiterFilters } from '../../types/curriculum.types';
 import { 
   AREAS_ESTUDIO_COMUNES, 
   AREAS_TRABAJO_COMUNES, 
-  RUBROS_COMUNES 
+  RUBROS_COMUNES,
+  SEGMENTOS_ESTUDIO
 } from '../../constants/catalogs';
 import { Search, Filter, RotateCcw } from 'lucide-react';
 
@@ -90,8 +91,12 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
             className="w-full px-3 py-2 bg-republicano-light border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-800 font-medium"
           >
             <option value="Todas">Todas las áreas</option>
-            {AREAS_ESTUDIO_COMUNES.map(a => (
-              <option key={a} value={a}>{a}</option>
+            {SEGMENTOS_ESTUDIO.map(seg => (
+              <optgroup key={seg.id} label={seg.nombre}>
+                {seg.areas.map(a => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
