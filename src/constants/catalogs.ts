@@ -41,18 +41,16 @@ export const RELACIONES_LABORALES = [
   'Otros Estatutos',
 ] as const;
 
-export const AREAS_ESTUDIO_COMUNES = [
-  'Tecnología',
-  'Derecho',
-  'Administración Pública',
-  'Economía / Negocios',
-  'Salud',
-  'Educación',
-  'Ingeniería Civil',
-  'Ciencias Sociales',
-  'Comunicaciones',
-  'Otra Área',
-];
+import { AREAS_ESTUDIO_20 } from './studyAreas';
+
+export { 
+  SEGMENTOS_ESTUDIO, 
+  AREAS_ESTUDIO_20, 
+  OTRA_AREA_OPCION, 
+  getSegmentoByArea 
+} from './studyAreas';
+
+export const AREAS_ESTUDIO_COMUNES = AREAS_ESTUDIO_20;
 
 export const AREAS_TRABAJO_COMUNES = [
   'Tecnología',
