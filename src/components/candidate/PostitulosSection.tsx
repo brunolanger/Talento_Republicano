@@ -18,6 +18,7 @@ import {
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
+import { AreaEstudioCombobox } from '../common/AreaEstudioCombobox';
 
 interface PostitulosSectionProps {
   rut: string | null;
@@ -79,6 +80,11 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rut) return;
+
+    if (!formData.pos_area_estudio || !formData.pos_area_estudio.trim()) {
+      setSubmitError('Por favor seleccione o ingrese el Área de Estudio.');
+      return;
+    }
 
     try {
       setIsSubmitting(true);
@@ -276,22 +282,11 @@ export const PostitulosSection: React.FC<PostitulosSectionProps> = ({
               <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Área de Estudio <span className="text-republicano-red">*</span>
               </label>
-              <input
-                type="text"
-                name="pos_area_estudio"
-                list="areas-estudio-list"
+              <AreaEstudioCombobox
                 value={formData.pos_area_estudio || ''}
-                onChange={handleInputChange}
-                placeholder="Ej: Tecnología, Derecho..."
-                maxLength={20}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
+                onChange={(newArea) => setFormData(prev => ({ ...prev, pos_area_estudio: newArea }))}
                 required
               />
-              <datalist id="areas-estudio-list">
-                {AREAS_ESTUDIO_COMUNES.map(a => (
-                  <option key={a} value={a} />
-                ))}
-              </datalist>
             </div>
           </div>
 
