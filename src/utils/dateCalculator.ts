@@ -1,5 +1,5 @@
 /**
- * Utilidades para cálculo de periodos y años de experiencia laboral.
+ * Utilidades para cálculo de periodos, años y ordenamiento cronológico de experiencia laboral.
  * Formato esperado en BD: 'MM/YYYY' (ej: '03/2021') o 'Presente'.
  */
 
@@ -9,13 +9,21 @@ export interface DateMonthYear {
 }
 
 /**
- * Parsea una cadena 'MM/YYYY' o 'Presente'
+ * Determina si una cadena de fecha corresponde a un cargo activo ('Presente' / 'Actualidad')
+ */
+export function isPresentDate(dateStr: string | null | undefined): boolean {
+  if (!dateStr || typeof dateStr !== 'string') return false;
+  const normalized = dateStr.trim().toLowerCase();
+  return normalized === 'presente' || normalized === 'actualidad' || normalized === 'actual';
+}
+
+/**
+ * Parsea una cadena 'MM/YYYY', 'YYYY-MM', 'YYYY' o 'Presente'
  */
 export function parseMonthYear(dateStr: string | null | undefined): DateMonthYear | null {
   if (!dateStr || typeof dateStr !== 'string') return null;
 
-  const normalized = dateStr.trim().toLowerCase();
-  if (normalized === 'presente' || normalized === 'actualidad') {
+  if (isPresentDate(dateStr)) {
     const now = new Date();
     return {
       month: now.getMonth() + 1,
@@ -23,17 +31,78 @@ export function parseMonthYear(dateStr: string | null | undefined): DateMonthYea
     };
   }
 
-  // Regex para 'MM/YYYY' o 'M/YYYY'
-  const match = dateStr.trim().match(/^(\d{1,2})[\/\-](\d{4})$/);
-  if (!match) return null;
+  const trimmed = dateStr.trim();
 
-  const month = parseInt(match[1], 10);
-  const year = parseInt(match[2], 10);
+  // 1. Formato 'MM/YYYY' o 'M/YYYY' (o con guion 'MM-YYYY')
+  const matchMmYyyy = trimmed.match(/^(\d{1,2})[\/\-](\d{4})$/);
+  if (matchMmYyyy) {
+    const month = parseInt(matchMmYyyy[1], 10);
+    const year = parseInt(matchMmYyyy[2], 10);
+    if (month >= 1 && month <= 12 && year >= 1950 && year <= 2100) {
+      return { month, year };
+    }
+  }
 
-  if (month < 1 || month > 12) return null;
-  if (year < 1950 || year > 2100) return null;
+  // 2. Formato 'YYYY-MM' o 'YYYY/MM'
+  const matchYyyyMm = trimmed.match(/^(\d{4})[\/\-](\d{1,2})$/);
+  if (matchYyyyMm) {
+    const year = parseInt(matchYyyyMm[1], 10);
+    const month = parseInt(matchYyyyMm[2], 10);
+    if (month >= 1 && month <= 12 && year >= 1950 && year <= 2100) {
+      return { month, year };
+    }
+  }
 
-  return { month, year };
+  // 3. Formato solo año 'YYYY'
+  const matchYyyy = trimmed.match(/^(\d{4})$/);
+  if (matchYyyy) {
+    const year = parseInt(matchYyyy[1], 10);
+    if (year >= 1950 && year <= 2100) {
+      return { month: 1, year };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Convierte una fecha 'MM/YYYY' o 'Presente' a un puntaje numérico de meses para comparación cronológica
+ */
+function getChronologicalScore(dateStr: string | null | undefined, isEndField = false): number {
+  if (isEndField && isPresentDate(dateStr)) {
+    // Un trabajo en curso ('Presente') siempre es más reciente que uno finalizado
+    const now = new Date();
+    return (now.getFullYear() * 12 + (now.getMonth() + 1)) + 100000;
+  }
+  const parsed = parseMonthYear(dateStr);
+  if (!parsed) return 0;
+  return parsed.year * 12 + parsed.month;
+}
+
+/**
+ * Ordena de forma inmutable una lista de experiencias laborales cronológicamente
+ * en orden descendente (desde la más reciente hasta la más antigua).
+ * Criterio:
+ *  1° Fecha de término (exp_fin) descendente ('Presente' primero)
+ *  2° Fecha de inicio (exp_inicio) descendente
+ */
+export function sortExperienciasDesc<T extends { exp_inicio?: string; exp_fin?: string }>(
+  experiencias: readonly T[]
+): T[] {
+  if (!experiencias || experiencias.length === 0) return [];
+
+  return [...experiencias].sort((a, b) => {
+    const endA = getChronologicalScore(a.exp_fin, true);
+    const endB = getChronologicalScore(b.exp_fin, true);
+
+    if (endB !== endA) {
+      return endB - endA;
+    }
+
+    const startA = getChronologicalScore(a.exp_inicio, false);
+    const startB = getChronologicalScore(b.exp_inicio, false);
+    return startB - startA;
+  });
 }
 
 /**
@@ -96,3 +165,140 @@ export function formatExperienceDuration(startStr: string, endStr: string): stri
 
   return parts.join(' ');
 }
+
+/**
+ * Obtiene el puntaje jerárquico de un tipo de titulación para ordenamiento descendente:
+ * Doctorado (7) > Magister (6) > Título Profesional (5) > Título Técnico (4) > Especialización (3) > Diploma (2) > Curso (1)
+ */
+export function getTitulacionRank(tipo: string | null | undefined): number {
+  if (!tipo || typeof tipo !== 'string') return 0;
+
+  const normalized = tipo
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (normalized.includes('doctorado')) return 7;
+  if (normalized.includes('magister') || normalized.includes('master')) return 6;
+  if (normalized.includes('titulo profesional')) return 5;
+  if (normalized.includes('titulo tecnico')) return 4;
+  if (normalized.includes('especializacion')) return 3;
+  if (normalized.includes('diploma')) return 2;
+  if (normalized.includes('curso')) return 1;
+
+  return 0;
+}
+
+/**
+ * Ordena de forma inmutable una lista de Títulos y Postítulos:
+ *  1° Por jerarquía de Tipo de Titulación descendente:
+ *     Doctorado > Magister > Título Profesional > Título Técnico > Especialización > Diploma > Curso
+ *  2° En caso de empate en el tipo, desde la fecha/año más actual a la más antigua (En Curso / mayor pos_anio primero).
+ */
+export function sortPostitulosDesc<
+  T extends {
+    pos_tipo_postitulo?: string;
+    pos_anio?: number | null;
+    pos_estado?: string;
+    created_at?: string;
+  }
+>(postitulos: readonly T[]): T[] {
+  if (!postitulos || postitulos.length === 0) return [];
+
+  return [...postitulos].sort((a, b) => {
+    const rankA = getTitulacionRank(a.pos_tipo_postitulo);
+    const rankB = getTitulacionRank(b.pos_tipo_postitulo);
+
+    if (rankB !== rankA) {
+      return rankB - rankA;
+    }
+
+    const getYearScore = (item: T): number => {
+      if (item.pos_anio && Number(item.pos_anio) > 0) {
+        return Number(item.pos_anio);
+      }
+      if ((item.pos_estado || '').trim().toLowerCase() === 'en curso') {
+        return 9999;
+      }
+      return 0;
+    };
+
+    const yearA = getYearScore(a);
+    const yearB = getYearScore(b);
+
+    if (yearB !== yearA) {
+      return yearB - yearA;
+    }
+
+    const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return timeB - timeA;
+  });
+}
+
+/**
+ * Calcula la edad en años cumplidos a partir de una fecha de nacimiento.
+ * Soporta formatos 'YYYY-MM-DD', 'YYYY/MM/DD', 'DD-MM-YYYY', 'DD/MM/YYYY' e ISO strings.
+ * Retorna null si la fecha es nula, vacía, inválida, futura o fuera de rangos biológicos estándar.
+ */
+export function calculateAge(
+  birthDateStr: string | null | undefined,
+  referenceDate: Date = new Date()
+): number | null {
+  if (!birthDateStr || typeof birthDateStr !== 'string') return null;
+
+  const trimmed = birthDateStr.trim();
+  if (!trimmed) return null;
+
+  let birthYear: number;
+  let birthMonth: number;
+  let birthDay: number;
+
+  // 1. Formato YYYY-MM-DD o YYYY/MM/DD
+  const matchIso = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (matchIso) {
+    birthYear = parseInt(matchIso[1], 10);
+    birthMonth = parseInt(matchIso[2], 10);
+    birthDay = parseInt(matchIso[3], 10);
+  } else {
+    // 2. Formato DD-MM-YYYY o DD/MM/YYYY
+    const matchLatam = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (matchLatam) {
+      birthDay = parseInt(matchLatam[1], 10);
+      birthMonth = parseInt(matchLatam[2], 10);
+      birthYear = parseInt(matchLatam[3], 10);
+    } else {
+      const parsed = new Date(trimmed);
+      if (isNaN(parsed.getTime())) return null;
+      birthYear = parsed.getFullYear();
+      birthMonth = parsed.getMonth() + 1;
+      birthDay = parsed.getDate();
+    }
+  }
+
+  if (
+    isNaN(birthYear) || isNaN(birthMonth) || isNaN(birthDay) ||
+    birthMonth < 1 || birthMonth > 12 ||
+    birthDay < 1 || birthDay > 31
+  ) {
+    return null;
+  }
+
+  const currentYear = referenceDate.getFullYear();
+  const currentMonth = referenceDate.getMonth() + 1;
+  const currentDay = referenceDate.getDate();
+
+  let age = currentYear - birthYear;
+  if (currentMonth < birthMonth || (currentMonth === birthMonth && currentDay < birthDay)) {
+    age--;
+  }
+
+  if (age < 0 || age > 130) {
+    return null;
+  }
+
+  return age;
+}
+
+

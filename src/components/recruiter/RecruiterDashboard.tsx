@@ -141,10 +141,7 @@ export const RecruiterDashboard: React.FC = () => {
                     {/* Encabezado Tarjeta */}
                     <div className="flex items-start justify-between gap-3 mb-3">
                       <div>
-                        <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                          {dp.rut}
-                        </span>
-                        <h4 className="text-lg font-bold font-display text-republicano-navy mt-1 leading-snug">
+                        <h4 className="text-lg font-bold font-display text-republicano-navy leading-snug">
                           {fullName}
                         </h4>
                         <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
@@ -231,6 +228,8 @@ export const RecruiterDashboard: React.FC = () => {
         candidate={selectedCandidate}
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
+        hideRut={true}
+        hideAddress={true}
       />
     </div>
   );

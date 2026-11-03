@@ -1,164 +1,113 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
-import { UserProfile, LoginCredentials, RegisterCredentials } from '../types/auth.types';
+import { UserProfile, UserRole, LoginCredentials, RegisterCredentials, ChangePasswordPayload } from '../types/auth.types';
 import { mockStore, StoredUser } from './mockDataStore';
+import { formatRunInput, validateRun } from '../utils/runValidator';
+import { normalizeRole } from '../utils/roleUtils';
 
 export class AuthService {
   /**
-   * Resuelve el correo electrónico asociado a un nombre de usuario o retorna el input si ya es correo
+   * Normaliza un RUT de entrada al formato estándar sin puntos y con guion (XXXXXXXX-X)
    */
-  private static async resolveEmail(identifier: string): Promise<string> {
-    const trimmed = identifier.trim();
-    if (trimmed.includes('@')) {
-      return trimmed.toLowerCase();
-    }
-
-    // Si es un username conocido especial
-    if (trimmed.toLowerCase() === 'admin') {
-      return 'admin@local.test';
-    }
-    if (trimmed.toLowerCase() === 'reclutador') {
-      return 'reclutador@local.test';
-    }
-    if (trimmed.toLowerCase() === 'candidato' || trimmed.toLowerCase() === 'gonzalo_perez') {
-      return 'candidato1@test.cl';
-    }
-    if (trimmed.toLowerCase() === 'blanger') {
-      return 'blanger@gmail.com';
-    }
-
-    const client = getSupabaseClient();
-    if (client) {
-      try {
-        const { data, error } = await client
-          .from('perfiles_usuarios')
-          .select('email')
-          .ilike('username', trimmed)
-          .maybeSingle();
-
-        if (!error && data?.email) {
-          return data.email;
-        }
-      } catch (err) {
-        console.warn('Error resolviendo email vía Supabase:', err);
-      }
-    }
-
-    // Fallback store lookup
-    const found = mockStore.getUsers().find(
-      u => u.username.toLowerCase() === trimmed.toLowerCase()
-    );
-    if (found?.email) {
-      return found.email;
-    }
-
-    // Si no se encuentra, asumir convención local
-    return `${trimmed.toLowerCase()}@local.test`;
+  static normalizeRut(rawRut: string): string {
+    return formatRunInput(rawRut.trim()).toUpperCase();
   }
 
   /**
-   * Inicia sesión por Usuario o Correo y Contraseña
+   * Normaliza el rol proveniente de la base de datos ('usuario' / 'Usuario' -> 'Usuario')
+   */
+  static normalizeRole(rawRol?: string | null): UserRole {
+    return normalizeRole(rawRol);
+  }
+
+  /**
+   * Inicia sesión exclusivamente validando RUT y Contraseña contra la tabla perfiles_usuarios
    */
   static async login(credentials: LoginCredentials): Promise<UserProfile> {
-    const { identifier, password } = credentials;
+    const { rut, password } = credentials;
 
-    if (!identifier || !password) {
-      throw new Error('Debe ingresar su usuario o correo y contraseña');
+    if (!rut || !rut.trim() || !password) {
+      throw new Error('Debe ingresar su RUT y contraseña');
     }
 
-    const email = await this.resolveEmail(identifier);
+    const normalizedRut = this.normalizeRut(rut);
+    if (!normalizedRut || normalizedRut.length < 3) {
+      throw new Error('Ingrese un RUT válido (ej: 12345678-9)');
+    }
+
     const client = getSupabaseClient();
 
-    // 1. Intentar con Supabase si está disponible y configurado
+    // 1. Validar directamente contra la tabla public.perfiles_usuarios en Supabase
     if (isSupabaseConfigured && client) {
+      let profile: any = null;
+      let queryFailed = false;
+
       try {
-        const { data: authData, error: authError } = await client.auth.signInWithPassword({
-          email,
-          password,
-        });
+        const { data, error } = await client
+          .from('perfiles_usuarios')
+          .select('id, rut, username, email, rol, password, acepta, created_at, updated_at')
+          .ilike('rut', normalizedRut)
+          .maybeSingle();
 
-        if (authError) {
-          if (authError.message === 'Invalid login credentials') {
-            throw new Error('Usuario o contraseña incorrectos');
-          }
-          if (authError.message?.toLowerCase().includes('database error') || (authError.status && authError.status >= 500)) {
-            console.warn('Error de infraestructura en Supabase GoTrue, intentando fallback local...', authError.message);
-          } else {
-            throw new Error(authError.message || 'Credenciales inválidas');
-          }
+        if (error) {
+          console.warn('Error consultando perfiles_usuarios en Supabase:', error.message);
+          queryFailed = true;
+        } else {
+          profile = data;
+        }
+      } catch (err) {
+        console.warn('Fallo de red consultando Supabase perfiles_usuarios:', err);
+        queryFailed = true;
+      }
+
+      if (!queryFailed) {
+        if (!profile) {
+          throw new Error('RUT o contraseña incorrectos');
         }
 
-        if (authData?.user) {
-          // Obtener perfil desde la tabla perfiles_usuarios
-          const { data: profile, error: profileError } = await client
-            .from('perfiles_usuarios')
-            .select('*')
-            .eq('id', authData.user.id)
-            .maybeSingle();
+        const storedPassword = (profile.password ?? 'nuevo123').trim();
+        const inputPassword = password.trim();
+        const isPasswordValid =
+          storedPassword === password ||
+          storedPassword === inputPassword ||
+          (storedPassword.length > 0 && storedPassword.toUpperCase() === inputPassword.toUpperCase());
 
-          if (!profileError && profile) {
-            return {
-              id: profile.id,
-              username: profile.username,
-              email: profile.email || email,
-              rol: profile.rol,
-              created_at: profile.created_at,
-              updated_at: profile.updated_at,
-            };
-          }
+        if (!isPasswordValid) {
+          throw new Error('RUT o contraseña incorrectos');
+        }
 
-          // Si el perfil no se ha creado aún, usar metadatos
-          return {
-            id: authData.user.id,
-            username: authData.user.user_metadata?.username || identifier,
-            email: authData.user.email || email,
-            rol: authData.user.user_metadata?.rol || 'Usuario',
-          };
-        }
-      } catch (err: any) {
-        if (err.message === 'Usuario o contraseña incorrectos' || err.message === 'Debe ingresar su usuario o correo y contraseña') {
-          // Verificar si coincide con cuenta en mockStore como respaldo
-          const users = mockStore.getUsers();
-          const cleanId = identifier.trim().toLowerCase();
-          const matchedUser = users.find(
-            u => u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId
-          );
-          if (matchedUser && matchedUser.passwordHash === password) {
-            const sessionProfile: UserProfile = {
-              id: matchedUser.id,
-              username: matchedUser.username,
-              email: matchedUser.email,
-              rol: matchedUser.rol,
-              created_at: matchedUser.created_at,
-            };
-            mockStore.setCurrentSessionUser(sessionProfile);
-            return sessionProfile;
-          }
-          throw err;
-        }
-        console.warn('Fallo de conexión a Supabase, intentando fallback local...', err);
+        const sessionProfile: UserProfile = {
+          id: profile.id,
+          rut: profile.rut || normalizedRut,
+          username: profile.username,
+          email: profile.email || '',
+          rol: this.normalizeRole(profile.rol),
+          acepta: Boolean(profile.acepta),
+          created_at: profile.created_at,
+          updated_at: profile.updated_at,
+        };
+
+        mockStore.setCurrentSessionUser(sessionProfile);
+        return sessionProfile;
       }
     }
 
-    // 2. Fallback local / simulación si no hay API key o en modo offline
+    // 2. Fallback local (solo si Supabase no está configurado o hubo caída de red)
     const users = mockStore.getUsers();
-    const cleanId = identifier.trim().toLowerCase();
     const matchedUser = users.find(
-      u => u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId
+      u => (u.rut || '').toUpperCase() === normalizedRut
     );
 
-    if (!matchedUser) {
-      throw new Error('Usuario o correo no encontrado');
-    }
-
-    if (matchedUser.passwordHash !== password) {
-      throw new Error('Contraseña incorrecta');
+    if (!matchedUser || matchedUser.passwordHash !== password) {
+      throw new Error('RUT o contraseña incorrectos');
     }
 
     const sessionProfile: UserProfile = {
       id: matchedUser.id,
+      rut: matchedUser.rut || normalizedRut,
       username: matchedUser.username,
       email: matchedUser.email,
-      rol: matchedUser.rol,
+      rol: this.normalizeRole(matchedUser.rol),
+      acepta: Boolean(matchedUser.acepta),
       created_at: matchedUser.created_at,
     };
 
@@ -167,16 +116,23 @@ export class AuthService {
   }
 
   /**
-   * Registro público de un nuevo candidato (rol 'Usuario' por defecto)
+   * Registro público de un nuevo candidato en perfiles_usuarios
    */
   static async register(credentials: RegisterCredentials): Promise<UserProfile> {
-    const { username, email, password } = credentials;
+    const { rut, username, email, password } = credentials;
 
-    if (!username || !email || !password) {
+    if (!rut || !username || !email || !password) {
       throw new Error('Todos los campos son obligatorios');
     }
 
-    if (username.length < 3) {
+    const runCheck = validateRun(rut);
+    if (!runCheck.isValid) {
+      throw new Error(runCheck.error || 'El RUT ingresado no es válido');
+    }
+
+    const normalizedRut = runCheck.cleanRun;
+
+    if (username.trim().length < 3) {
       throw new Error('El nombre de usuario debe tener al menos 3 caracteres');
     }
 
@@ -192,49 +148,47 @@ export class AuthService {
 
     if (isSupabaseConfigured && client) {
       try {
-        // Verificar unicidad de username
-        const { data: existingUser } = await client
+        // Verificar unicidad de RUT en perfiles_usuarios
+        const { data: existingRut } = await client
           .from('perfiles_usuarios')
           .select('id')
-          .ilike('username', username.trim())
+          .ilike('rut', normalizedRut)
           .maybeSingle();
 
-        if (existingUser) {
-          throw new Error('El nombre de usuario ya se encuentra registrado');
+        if (existingRut) {
+          throw new Error('El RUT ingresado ya se encuentra registrado');
         }
 
-        const { data: authData, error: authError } = await client.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              username: username.trim(),
-              rol: 'Usuario',
-            },
-          },
-        });
-
-        if (authError) {
-          throw new Error(authError.message || 'Error al registrar usuario');
-        }
-
-        if (authData.user) {
-          // Asegurar perfil
-          const newProfile: UserProfile = {
-            id: authData.user.id,
+        const { data: insertedProfile, error: insertError } = await client
+          .from('perfiles_usuarios')
+          .insert({
+            rut: normalizedRut,
             username: username.trim(),
             email: email.trim(),
-            rol: 'Usuario',
-          };
+            rol: 'usuario',
+            password,
+            acepta: false,
+          })
+          .select('id, rut, username, email, rol, acepta, created_at, updated_at')
+          .single();
 
-          await client
-            .from('perfiles_usuarios')
-            .upsert(newProfile)
-            .select()
-            .maybeSingle();
-
-          return newProfile;
+        if (insertError || !insertedProfile) {
+          throw new Error(insertError?.message || 'Error al registrar usuario en perfiles_usuarios');
         }
+
+        const newProfile: UserProfile = {
+          id: insertedProfile.id,
+          rut: insertedProfile.rut,
+          username: insertedProfile.username,
+          email: insertedProfile.email || email.trim(),
+          rol: this.normalizeRole(insertedProfile.rol),
+          acepta: Boolean(insertedProfile.acepta),
+          created_at: insertedProfile.created_at,
+          updated_at: insertedProfile.updated_at,
+        };
+
+        mockStore.setCurrentSessionUser(newProfile);
+        return newProfile;
       } catch (err: any) {
         if (err.message && !err.message.includes('fetch')) {
           throw err;
@@ -246,16 +200,16 @@ export class AuthService {
     // Registro en fallback local
     const users = mockStore.getUsers();
     const existing = users.find(
-      u => u.username.toLowerCase() === username.trim().toLowerCase() ||
-           u.email.toLowerCase() === email.trim().toLowerCase()
+      u => (u.rut || '').toUpperCase() === normalizedRut
     );
 
     if (existing) {
-      throw new Error('El nombre de usuario o correo ya se encuentra registrado');
+      throw new Error('El RUT ingresado ya se encuentra registrado');
     }
 
     const newLocalUser: StoredUser = {
       id: 'usr_' + Date.now(),
+      rut: normalizedRut,
       username: username.trim(),
       email: email.trim(),
       rol: 'Usuario',
@@ -266,6 +220,7 @@ export class AuthService {
     mockStore.saveUsers([...users, newLocalUser]);
     const sessionProfile: UserProfile = {
       id: newLocalUser.id,
+      rut: newLocalUser.rut,
       username: newLocalUser.username,
       email: newLocalUser.email,
       rol: newLocalUser.rol,
@@ -292,35 +247,216 @@ export class AuthService {
   }
 
   /**
-   * Obtiene la sesión activa actual
+   * Obtiene la sesión activa actual sincronizada con perfiles_usuarios
    */
   static async getCurrentUser(): Promise<UserProfile | null> {
+    const cachedSession = mockStore.getCurrentSessionUser();
     const client = getSupabaseClient();
-    if (isSupabaseConfigured && client) {
-      try {
-        const { data: sessionData } = await client.auth.getSession();
-        if (sessionData.session?.user) {
-          const user = sessionData.session.user;
-          const { data: profile } = await client
-            .from('perfiles_usuarios')
-            .select('*')
-            .eq('id', user.id)
-            .maybeSingle();
 
-          if (profile) {
-            return {
-              id: profile.id,
-              username: profile.username,
-              email: profile.email || user.email || '',
-              rol: profile.rol,
-            };
-          }
+    if (cachedSession && isSupabaseConfigured && client) {
+      try {
+        const { data: profile } = await client
+          .from('perfiles_usuarios')
+          .select('id, rut, username, email, rol, acepta, created_at, updated_at')
+          .eq('id', cachedSession.id)
+          .maybeSingle();
+
+        if (profile) {
+          const refreshed: UserProfile = {
+            id: profile.id,
+            rut: profile.rut || cachedSession.rut,
+            username: profile.username,
+            email: profile.email || cachedSession.email || '',
+            rol: this.normalizeRole(profile.rol),
+            acepta: Boolean(profile.acepta),
+            created_at: profile.created_at,
+            updated_at: profile.updated_at,
+          };
+          mockStore.setCurrentSessionUser(refreshed);
+          return refreshed;
         }
       } catch (err) {
-        console.warn('Error obteniendo sesión de Supabase:', err);
+        console.warn('Error refrescando sesión desde perfiles_usuarios:', err);
       }
     }
 
-    return mockStore.getCurrentSessionUser();
+    return cachedSession;
+  }
+
+  /**
+   * Registra la aceptación expresa de Términos y Condiciones en la tabla perfiles_usuarios (campo booleano "acepta")
+   */
+  static async acceptTerms(userId: string, rut?: string): Promise<void> {
+    const normalizedRut = rut ? this.normalizeRut(rut) : '';
+    const client = getSupabaseClient();
+
+    if (isSupabaseConfigured && client) {
+      let updated = false;
+
+      if (userId) {
+        const { data, error } = await client
+          .from('perfiles_usuarios')
+          .update({
+            acepta: true,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', userId)
+          .select('id, acepta')
+          .maybeSingle();
+
+        if (!error && data) {
+          updated = true;
+        }
+      }
+
+      if (!updated && normalizedRut) {
+        const { error } = await client
+          .from('perfiles_usuarios')
+          .update({
+            acepta: true,
+            updated_at: new Date().toISOString(),
+          })
+          .ilike('rut', normalizedRut);
+
+        if (error) {
+          throw new Error(error.message || 'No se pudo guardar la aceptación de términos en la base de datos');
+        }
+      }
+    }
+
+    // Sincronizar sesión y almacenamiento local
+    const cachedSession = mockStore.getCurrentSessionUser();
+    if (cachedSession && (cachedSession.id === userId || (normalizedRut && (cachedSession.rut || '').toUpperCase() === normalizedRut))) {
+      mockStore.setCurrentSessionUser({
+        ...cachedSession,
+        acepta: true,
+      });
+    }
+
+    const localUsers = mockStore.getUsers();
+    const updatedLocalUsers = localUsers.map(u => {
+      if (u.id === userId || (normalizedRut && (u.rut || '').toUpperCase() === normalizedRut)) {
+        return { ...u, acepta: true };
+      }
+      return u;
+    });
+    mockStore.saveUsers(updatedLocalUsers);
+  }
+
+  /**
+   * Cambia la contraseña del usuario autenticado y la reemplaza efectivamente en la base de datos (perfiles_usuarios y datos_personales)
+   */
+  static async changePassword(
+    userId: string,
+    rut: string | undefined,
+    payload: ChangePasswordPayload
+  ): Promise<void> {
+    const { currentPassword, newPassword, confirmPassword } = payload;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      throw new Error('Todos los campos son obligatorios');
+    }
+
+    const cleanNewPassword = newPassword.trim();
+    const cleanConfirmPassword = confirmPassword.trim();
+
+    if (cleanNewPassword !== cleanConfirmPassword) {
+      throw new Error('La nueva contraseña y su confirmación no coinciden');
+    }
+
+    if (cleanNewPassword.length < 4) {
+      throw new Error('La nueva contraseña debe tener al menos 4 caracteres');
+    }
+
+    const normalizedRut = rut ? this.normalizeRut(rut) : '';
+    const client = getSupabaseClient();
+
+    if (isSupabaseConfigured && client) {
+      let profile: any = null;
+
+      if (userId) {
+        const { data } = await client
+          .from('perfiles_usuarios')
+          .select('id, rut, password')
+          .eq('id', userId)
+          .maybeSingle();
+        profile = data;
+      }
+
+      if (!profile && normalizedRut) {
+        const { data } = await client
+          .from('perfiles_usuarios')
+          .select('id, rut, password')
+          .ilike('rut', normalizedRut)
+          .maybeSingle();
+        profile = data;
+      }
+
+      if (!profile) {
+        throw new Error('No se encontró el perfil del usuario en la base de datos');
+      }
+
+      const storedPassword = (profile.password ?? 'nuevo123').trim();
+      const inputCurrent = currentPassword.trim();
+      const isCurrentValid =
+        storedPassword === currentPassword ||
+        storedPassword === inputCurrent ||
+        (storedPassword.length > 0 && storedPassword.toUpperCase() === inputCurrent.toUpperCase());
+
+      if (!isCurrentValid) {
+        throw new Error('La contraseña actual ingresada es incorrecta');
+      }
+
+      const { data: updatedRow, error: updateError } = await client
+        .from('perfiles_usuarios')
+        .update({
+          password: cleanNewPassword,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.id)
+        .select('id, rut, password')
+        .single();
+
+      if (updateError || !updatedRow) {
+        throw new Error(updateError?.message || 'No se pudo actualizar la contraseña en la base de datos');
+      }
+
+      // Sincronizar también en datos_personales si existe registro para este RUT / usuario
+      const effectiveRut = (updatedRow.rut || normalizedRut || '').toUpperCase();
+      if (effectiveRut) {
+        await client
+          .from('datos_personales')
+          .update({
+            password: cleanNewPassword,
+            updated_at: new Date().toISOString(),
+          })
+          .ilike('rut', effectiveRut);
+      }
+    } else {
+      // Fallback local
+      const users = mockStore.getUsers();
+      const idx = users.findIndex(
+        u => u.id === userId || (normalizedRut && (u.rut || '').toUpperCase() === normalizedRut)
+      );
+
+      if (idx === -1) {
+        throw new Error('No se encontró el usuario en el almacenamiento local');
+      }
+
+      if (users[idx].passwordHash !== currentPassword && users[idx].passwordHash !== currentPassword.trim()) {
+        throw new Error('La contraseña actual ingresada es incorrecta');
+      }
+    }
+
+    // Actualizar copia local en mockStore si existe
+    const localUsers = mockStore.getUsers();
+    const updatedLocalUsers = localUsers.map(u => {
+      if (u.id === userId || (normalizedRut && (u.rut || '').toUpperCase() === normalizedRut)) {
+        return { ...u, passwordHash: cleanNewPassword };
+      }
+      return u;
+    });
+    mockStore.saveUsers(updatedLocalUsers);
   }
 }
+

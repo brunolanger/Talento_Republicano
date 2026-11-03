@@ -24,7 +24,15 @@ export interface DatosPersonales {
 }
 
 export type TipoInstitucion = 'Universidad' | 'Instituto Profesional' | 'CFT' | 'Otra Institución';
-export type TipoPostitulo = 'Diploma' | 'Magister' | 'Doctorado' | 'Curso' | 'Especialización';
+export type TipoPostitulo =
+  | 'Título Profesional'
+  | 'Título Técnico'
+  | 'Diploma'
+  | 'Magister'
+  | 'Doctorado'
+  | 'Curso'
+  | 'Especialización';
+export type EstadoTitulacion = 'Titulado' | 'Egresado' | 'En Curso';
 
 export interface Postitulo {
   id?: string;
@@ -35,6 +43,8 @@ export interface Postitulo {
   pos_titulo: string;
   pos_area_estudio: string;
   pos_tipo_postitulo?: TipoPostitulo | string;
+  pos_estado?: EstadoTitulacion | string;
+  pos_anio?: number | null;
   pos_horas?: number | null;
   created_at?: string;
 }
@@ -53,7 +63,7 @@ export interface ExperienciaLaboral {
   exp_empresa: string;
   exp_cargo: string;
   exp_tipo_cargo?: string;
-  exp_descripcion?: string; // Breve descripción o detalle del cargo (máx. 200 caracteres)
+  exp_descripcion?: string; // Breve descripción o detalle del cargo (máx. 400 caracteres)
   exp_area_trabajo: string;
   exp_personas_cargo?: number;
   exp_rel_laboral: RelacionLaboral | string;
@@ -67,6 +77,7 @@ export interface ExperienciaLaboral {
 
 export interface CompleteCandidateProfile {
   user_id: string;
+  user_rut?: string;
   username: string;
   user_email: string;
   rol: string;

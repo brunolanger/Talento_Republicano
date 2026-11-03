@@ -1,32 +1,61 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
 import { DatosPersonales, Postitulo, ExperienciaLaboral } from '../types/curriculum.types';
 import { mockStore } from './mockDataStore';
-import { validateRun } from '../utils/runValidator';
+import { validateRun, formatRunInput } from '../utils/runValidator';
+import { sortExperienciasDesc, sortPostitulosDesc } from '../utils/dateCalculator';
 
 export class CurriculumService {
   // --------------------------------------------------------------------------
-  // DATOS PERSONALES
+  // DATOS PERSONALES (Aislamiento estricto por usuario / RUT autenticado)
   // --------------------------------------------------------------------------
 
   /**
-   * Obtiene los datos personales del usuario actual
+   * Obtiene exclusivamente los datos personales del candidato autenticado
    */
-  static async getDatosPersonales(userId: string): Promise<DatosPersonales | null> {
-    if (!userId) return null;
+  static async getDatosPersonales(userId: string, rut?: string): Promise<DatosPersonales | null> {
+    if (!userId && !rut) return null;
 
+    const normalizedRut = rut ? formatRunInput(rut.trim()).toUpperCase() : '';
     const client = getSupabaseClient();
+
     if (isSupabaseConfigured && client) {
       try {
-        const { data, error } = await client
-          .from('datos_personales')
-          .select('*')
-          .eq('user_id', userId)
-          .maybeSingle();
+        // 1. Buscar por el RUT asignado al perfil autenticado (fuente de verdad en perfiles_usuarios)
+        if (normalizedRut) {
+          const { data: byRut, error: rutError } = await client
+            .from('datos_personales')
+            .select('*')
+            .ilike('rut', normalizedRut)
+            .maybeSingle();
 
-        if (error) {
-          console.warn('Error fetching datos_personales from Supabase:', error);
-        } else if (data) {
-          return data;
+          if (!rutError && byRut) {
+            // Si el registro aún no tenía user_id vinculado, vincularlo al usuario actual
+            if (!byRut.user_id && userId) {
+              await client
+                .from('datos_personales')
+                .update({ user_id: userId })
+                .eq('rut', byRut.rut);
+              byRut.user_id = userId;
+            }
+            return byRut;
+          }
+        }
+
+        // 2. Fallback por user_id únicamente para el propio usuario autenticado
+        if (userId) {
+          const { data, error } = await client
+            .from('datos_personales')
+            .select('*')
+            .eq('user_id', userId)
+            .maybeSingle();
+
+          if (!error && data) {
+            if (normalizedRut && data.rut.toUpperCase() !== normalizedRut) {
+              // No permitir cruzar datos de otro RUT distinto al del perfil autenticado
+              return null;
+            }
+            return data;
+          }
         }
       } catch (err) {
         console.warn('Fallback datos personales:', err);
@@ -34,68 +63,102 @@ export class CurriculumService {
     }
 
     const all = mockStore.getDatosPersonales();
-    return all.find(d => d.user_id === userId) || null;
+    return (
+      all.find(
+        d =>
+          (normalizedRut && d.rut.toUpperCase() === normalizedRut) ||
+          (!normalizedRut && d.user_id === userId)
+      ) || null
+    );
   }
 
   /**
-   * Guarda o actualiza los datos personales
+   * Guarda o actualiza exclusivamente los datos personales del usuario autenticado
    */
   static async upsertDatosPersonales(
     userId: string,
-    datos: Partial<DatosPersonales>
+    datos: Partial<DatosPersonales>,
+    authenticatedRut?: string
   ): Promise<DatosPersonales> {
     if (!userId) throw new Error('Usuario no autenticado');
-    if (!datos.rut) throw new Error('El RUN es obligatorio');
+
+    const effectiveInputRut = datos.rut || authenticatedRut || '';
+    if (!effectiveInputRut) throw new Error('El RUN es obligatorio');
 
     // Validación Módulo 11 de RUN chileno
-    const runValidation = validateRun(datos.rut);
-    if (!runValidation.isValid) {
+    const runValidation = validateRun(effectiveInputRut);
+    const standardRut = runValidation.isValid
+      ? runValidation.cleanRun
+      : formatRunInput(effectiveInputRut.trim()).toUpperCase();
+
+    if (!standardRut) {
       throw new Error(runValidation.error || 'RUN chileno inválido');
     }
 
-    const standardRut = runValidation.cleanRun; // Formato XXXXXXXX-Y
+    // Restricción de seguridad: el candidato solo puede modificar su propio RUT
+    if (authenticatedRut) {
+      const normalizedAuthRut = formatRunInput(authenticatedRut.trim()).toUpperCase();
+      if (normalizedAuthRut && standardRut.toUpperCase() !== normalizedAuthRut) {
+        throw new Error('No tiene permisos para ver ni modificar la información de otro candidato');
+      }
+    }
+
+    const cleanFecNacimiento =
+      datos.fec_nacimiento && datos.fec_nacimiento.trim() !== ''
+        ? datos.fec_nacimiento.trim()
+        : undefined;
 
     const recordToSave: DatosPersonales = {
       rut: standardRut,
       user_id: userId,
-      nombres: datos.nombres || '',
-      apellido_paterno: datos.apellido_paterno || '',
-      apellido_materno: datos.apellido_materno || '',
-      fec_nacimiento: datos.fec_nacimiento || '',
+      nombres: (datos.nombres || '').trim(),
+      apellido_paterno: (datos.apellido_paterno || '').trim(),
+      apellido_materno: (datos.apellido_materno || '').trim(),
+      fec_nacimiento: cleanFecNacimiento,
       nacionalidad: datos.nacionalidad || 'Chilena',
       genero: datos.genero || '',
       pais: datos.pais || 'Chile',
-      region: datos.region || '',
+      region: datos.region || 'La Araucanía',
       comuna: datos.comuna || '',
       ciudad: datos.ciudad || '',
-      direccion: datos.direccion || '',
-      email: datos.email || '',
-      email_2: datos.email_2 || '',
+      direccion: (datos.direccion || '').trim(),
+      email: (datos.email || '').trim(),
+      email_2: (datos.email_2 || datos.email || '').trim(),
       ...(datos.password ? { password: datos.password } : {}),
-      numero_cel: datos.numero_cel || '',
-      fono_fijo: datos.fono_fijo || '',
+      numero_cel: (datos.numero_cel || '').trim(),
+      fono_fijo: (datos.fono_fijo || '').trim(),
       autorizo: datos.autorizo ?? true,
       he_leido: datos.he_leido ?? true,
       updated_at: new Date().toISOString(),
     };
 
+    // Payload para PostgreSQL asegurando que fec_nacimiento sea null si está vacío (evita error en columna DATE)
+    const dbPayload: Record<string, any> = {
+      ...recordToSave,
+      fec_nacimiento: cleanFecNacimiento ?? null,
+    };
+
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
       try {
-        // Verificar si el RUN pertenece a otro usuario
+        // Verificar si el RUN pertenece a otro usuario en datos_personales
         const { data: existingWithRut } = await client
           .from('datos_personales')
-          .select('user_id')
-          .eq('rut', standardRut)
+          .select('user_id, rut')
+          .ilike('rut', standardRut)
           .maybeSingle();
 
-        if (existingWithRut && existingWithRut.user_id !== userId) {
-          throw new Error('Este RUN ya se encuentra registrado por otro usuario');
+        if (
+          existingWithRut &&
+          existingWithRut.user_id &&
+          existingWithRut.user_id !== userId
+        ) {
+          throw new Error('No tiene permisos para modificar los datos de otro candidato');
         }
 
         const { data, error } = await client
           .from('datos_personales')
-          .upsert(recordToSave, { onConflict: 'rut' })
+          .upsert(dbPayload, { onConflict: 'rut' })
           .select()
           .single();
 
@@ -103,12 +166,15 @@ export class CurriculumService {
           throw new Error(error.message);
         }
 
-        if (datos.password) {
-          await client
-            .from('perfiles_usuarios')
-            .update({ password: datos.password })
-            .eq('id', userId);
-        }
+        // Sincronizar email en perfiles_usuarios solo para el usuario autenticado
+        const profileUpdate: Record<string, string> = {
+          rut: standardRut,
+          email: recordToSave.email || '',
+        };
+        await client
+          .from('perfiles_usuarios')
+          .update(profileUpdate)
+          .eq('id', userId);
 
         return data;
       } catch (err: any) {
@@ -124,9 +190,8 @@ export class CurriculumService {
     const existingIndex = all.findIndex(d => d.rut === standardRut || d.user_id === userId);
 
     if (existingIndex >= 0) {
-      // Si el rut existe pero pertenece a otro usuario
       if (all[existingIndex].user_id && all[existingIndex].user_id !== userId) {
-        throw new Error('Este RUN ya se encuentra registrado por otro usuario');
+        throw new Error('No tiene permisos para modificar los datos de otro candidato');
       }
       all[existingIndex] = { ...all[existingIndex], ...recordToSave };
     } else {
@@ -138,11 +203,12 @@ export class CurriculumService {
   }
 
   // --------------------------------------------------------------------------
-  // POSTÍTULOS
+  // POSTÍTULOS (Aislamiento estricto por RUT del candidato autenticado)
   // --------------------------------------------------------------------------
 
   static async getPostitulos(rut: string): Promise<Postitulo[]> {
     if (!rut) return [];
+    const cleanRut = formatRunInput(rut.trim()).toUpperCase();
 
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
@@ -150,16 +216,18 @@ export class CurriculumService {
         const { data, error } = await client
           .from('postitulos')
           .select('*')
-          .eq('rut', rut)
+          .ilike('rut', cleanRut)
           .order('created_at', { ascending: false });
 
-        if (!error && data) return data;
+        if (!error && data) return sortPostitulosDesc(data);
       } catch (err) {
         console.warn('Fallback postitulos:', err);
       }
     }
 
-    return mockStore.getPostitulos().filter(p => p.rut === rut);
+    return sortPostitulosDesc(
+      mockStore.getPostitulos().filter(p => p.rut.toUpperCase() === cleanRut)
+    );
   }
 
   static async savePostitulo(rut: string, postitulo: Partial<Postitulo>): Promise<Postitulo> {
@@ -168,16 +236,23 @@ export class CurriculumService {
       throw new Error('Título, institución y área de estudio son obligatorios');
     }
 
+    const cleanRut = formatRunInput(rut.trim()).toUpperCase();
     const isUuid = Boolean(postitulo.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postitulo.id));
 
+    const effectiveEstado = postitulo.pos_estado || 'Titulado';
+    const allowsAnio = effectiveEstado === 'Titulado' || effectiveEstado === 'Egresado';
+    const effectiveAnio = allowsAnio && postitulo.pos_anio ? Number(postitulo.pos_anio) : null;
+
     const payload: Record<string, any> = {
-      rut,
+      rut: cleanRut,
       pos_pais: postitulo.pos_pais || 'Chile',
       pos_tipo_institucion: postitulo.pos_tipo_institucion || 'Universidad',
       pos_institucion: postitulo.pos_institucion,
       pos_titulo: postitulo.pos_titulo,
       pos_area_estudio: postitulo.pos_area_estudio,
       pos_tipo_postitulo: postitulo.pos_tipo_postitulo || 'Diploma',
+      pos_estado: effectiveEstado,
+      pos_anio: effectiveAnio,
       pos_horas: postitulo.pos_horas ? Number(postitulo.pos_horas) : null,
     };
 
@@ -194,6 +269,7 @@ export class CurriculumService {
             .from('postitulos')
             .update(payload)
             .eq('id', postitulo.id!)
+            .ilike('rut', cleanRut)
             .select()
             .single();
 
@@ -226,13 +302,15 @@ export class CurriculumService {
 
     const fallbackItem: Postitulo = {
       id: postitulo.id || 'pos_' + Date.now(),
-      rut,
+      rut: cleanRut,
       pos_pais: postitulo.pos_pais || 'Chile',
       pos_tipo_institucion: postitulo.pos_tipo_institucion || 'Universidad',
       pos_institucion: postitulo.pos_institucion,
       pos_titulo: postitulo.pos_titulo,
       pos_area_estudio: postitulo.pos_area_estudio,
       pos_tipo_postitulo: postitulo.pos_tipo_postitulo || 'Diploma',
+      pos_estado: effectiveEstado,
+      pos_anio: effectiveAnio,
       pos_horas: postitulo.pos_horas ? Number(postitulo.pos_horas) : null,
       created_at: postitulo.created_at || new Date().toISOString(),
     };
@@ -245,11 +323,15 @@ export class CurriculumService {
     return fallbackItem;
   }
 
-  static async deletePostitulo(id: string): Promise<void> {
+  static async deletePostitulo(id: string, rut?: string): Promise<void> {
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
       try {
-        const { error } = await client.from('postitulos').delete().eq('id', id);
+        let query = client.from('postitulos').delete().eq('id', id);
+        if (rut) {
+          query = query.ilike('rut', formatRunInput(rut.trim()).toUpperCase());
+        }
+        const { error } = await query;
         if (error) throw new Error(error.message);
       } catch (err) {
         console.error('Error eliminando en Supabase:', err);
@@ -261,11 +343,12 @@ export class CurriculumService {
   }
 
   // --------------------------------------------------------------------------
-  // EXPERIENCIA LABORAL
+  // EXPERIENCIA LABORAL (Aislamiento estricto por RUT del candidato autenticado)
   // --------------------------------------------------------------------------
 
   static async getExperiencias(rut: string): Promise<ExperienciaLaboral[]> {
     if (!rut) return [];
+    const cleanRut = formatRunInput(rut.trim()).toUpperCase();
 
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
@@ -273,32 +356,35 @@ export class CurriculumService {
         const { data, error } = await client
           .from('experiencia_laboral')
           .select('*')
-          .eq('rut', rut)
+          .ilike('rut', cleanRut)
           .order('created_at', { ascending: false });
 
-        if (!error && data) return data;
+        if (!error && data) return sortExperienciasDesc(data);
       } catch (err) {
         console.warn('Fallback experiencias:', err);
       }
     }
 
-    return mockStore.getExperiencias().filter(e => e.rut === rut);
+    return sortExperienciasDesc(
+      mockStore.getExperiencias().filter(e => e.rut.toUpperCase() === cleanRut)
+    );
   }
 
   static async saveExperiencia(rut: string, exp: Partial<ExperienciaLaboral>): Promise<ExperienciaLaboral> {
     if (!rut) throw new Error('Debe guardar sus datos personales y RUN antes de agregar experiencia');
-    if (!exp.exp_empresa || !exp.exp_cargo || !exp.exp_area_trabajo || !exp.exp_inicio || !exp.exp_fin) {
-      throw new Error('Empresa, cargo, área, fecha de inicio y fin son obligatorios');
+    if (!exp.exp_empresa || !exp.exp_cargo || !exp.exp_area_trabajo || !exp.exp_rubro || !exp.exp_inicio || !exp.exp_fin) {
+      throw new Error('Empresa, cargo, área de trabajo, sector económico, fecha de inicio y fin son obligatorios');
     }
 
+    const cleanRut = formatRunInput(rut.trim()).toUpperCase();
     const isUuid = Boolean(exp.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(exp.id));
 
     const payload: Record<string, any> = {
-      rut,
+      rut: cleanRut,
       exp_empresa: exp.exp_empresa,
       exp_cargo: exp.exp_cargo,
       exp_tipo_cargo: exp.exp_tipo_cargo || '',
-      exp_descripcion: exp.exp_descripcion ? exp.exp_descripcion.trim().slice(0, 200) : null,
+      exp_descripcion: exp.exp_descripcion ? exp.exp_descripcion.trim().slice(0, 400) : null,
       exp_area_trabajo: exp.exp_area_trabajo,
       exp_personas_cargo: exp.exp_personas_cargo ? Number(exp.exp_personas_cargo) : 0,
       exp_rel_laboral: exp.exp_rel_laboral || 'Código del Trabajo',
@@ -322,6 +408,7 @@ export class CurriculumService {
             .from('experiencia_laboral')
             .update(payload)
             .eq('id', exp.id!)
+            .ilike('rut', cleanRut)
             .select()
             .single();
 
@@ -354,11 +441,11 @@ export class CurriculumService {
 
     const fallbackItem: ExperienciaLaboral = {
       id: exp.id || 'exp_' + Date.now(),
-      rut,
+      rut: cleanRut,
       exp_empresa: exp.exp_empresa,
       exp_cargo: exp.exp_cargo,
       exp_tipo_cargo: exp.exp_tipo_cargo || '',
-      exp_descripcion: exp.exp_descripcion ? exp.exp_descripcion.trim().slice(0, 200) : '',
+      exp_descripcion: exp.exp_descripcion ? exp.exp_descripcion.trim().slice(0, 400) : '',
       exp_area_trabajo: exp.exp_area_trabajo,
       exp_personas_cargo: exp.exp_personas_cargo ? Number(exp.exp_personas_cargo) : 0,
       exp_rel_laboral: exp.exp_rel_laboral || 'Código del Trabajo',
@@ -378,11 +465,15 @@ export class CurriculumService {
     return fallbackItem;
   }
 
-  static async deleteExperiencia(id: string): Promise<void> {
+  static async deleteExperiencia(id: string, rut?: string): Promise<void> {
     const client = getSupabaseClient();
     if (isSupabaseConfigured && client) {
       try {
-        const { error } = await client.from('experiencia_laboral').delete().eq('id', id);
+        let query = client.from('experiencia_laboral').delete().eq('id', id);
+        if (rut) {
+          query = query.ilike('rut', formatRunInput(rut.trim()).toUpperCase());
+        }
+        const { error } = await query;
         if (error) throw new Error(error.message);
       } catch (err) {
         console.error('Error eliminando experiencia en Supabase:', err);

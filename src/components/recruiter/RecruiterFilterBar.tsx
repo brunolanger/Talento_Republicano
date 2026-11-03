@@ -74,7 +74,7 @@ export const RecruiterFilterBar: React.FC<RecruiterFilterBarProps> = ({
               type="text"
               value={filters.searchTerm || ''}
               onChange={e => handleChange('searchTerm', e.target.value)}
-              placeholder="RUT, nombre o palabra..."
+              placeholder="Nombre, cargo o palabra..."
               className="w-full pl-9 pr-3 py-2 bg-republicano-light border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-800 font-medium"
             />
           </div>

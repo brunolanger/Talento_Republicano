@@ -20,7 +20,7 @@ import {
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
-import { formatExperienceDuration } from '../../utils/dateCalculator';
+import { formatExperienceDuration, sortExperienciasDesc } from '../../utils/dateCalculator';
 
 interface ExperienciasSectionProps {
   rut: string | null;
@@ -48,12 +48,12 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
     exp_cargo: '',
     exp_tipo_cargo: 'Especialista / Profesional',
     exp_descripcion: '',
-    exp_area_trabajo: 'Tecnología',
+    exp_area_trabajo: '',
     exp_personas_cargo: 0,
     exp_rel_laboral: 'Código del Trabajo',
     exp_inicio: '',
     exp_fin: 'Presente',
-    exp_rubro: 'Sector Público',
+    exp_rubro: '',
     exp_pais: 'Chile',
     exp_region: 'Metropolitana de Santiago',
   };
@@ -117,6 +117,8 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
     }
   };
 
+  const sortedExperiencias = sortExperienciasDesc(experiencias);
+
   if (!rut) {
     return (
       <div className="bg-white rounded-3xl border border-republicano-border p-8 text-center shadow-sm">
@@ -142,7 +144,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
               3. Experiencia Laboral
             </h3>
             <span className="text-xs bg-red-50 text-republicano-red font-bold font-condensed tracking-wider uppercase px-2.5 py-0.5 rounded-full border border-red-100">
-              {experiencias.length} Registradas
+              {sortedExperiencias.length} Registradas
             </span>
           </div>
           <p className="text-xs text-republicano-gray mt-1">
@@ -161,7 +163,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
       </div>
 
       {/* Lista de Experiencias */}
-      {experiencias.length === 0 ? (
+      {sortedExperiencias.length === 0 ? (
         <EmptyState
           title="Aún no registra experiencia laboral"
           description="Agregue sus cargos en el sector público o privado para que los reclutadores evalúen su trayectoria."
@@ -171,7 +173,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {experiencias.map(item => {
+          {sortedExperiencias.map(item => {
             const duration = formatExperienceDuration(item.exp_inicio, item.exp_fin);
             const isCurrent = item.exp_fin.toLowerCase() === 'presente' || item.exp_fin.toLowerCase() === 'actualidad';
 
@@ -307,44 +309,52 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
               <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Área de Trabajo <span className="text-republicano-red">*</span>
               </label>
-              <input
-                type="text"
+              <select
                 name="exp_area_trabajo"
-                list="areas-trabajo-list"
                 value={formData.exp_area_trabajo || ''}
                 onChange={handleInputChange}
-                placeholder="Ej: Tecnología, Legal..."
-                maxLength={50}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800 cursor-pointer"
                 required
-              />
-              <datalist id="areas-trabajo-list">
+              >
+                <option value="">Seleccione Area Trabajo</option>
+                {formData.exp_area_trabajo &&
+                  !AREAS_TRABAJO_COMUNES.includes(formData.exp_area_trabajo) && (
+                    <option value={formData.exp_area_trabajo}>
+                      {formData.exp_area_trabajo}
+                    </option>
+                  )}
                 {AREAS_TRABAJO_COMUNES.map(a => (
-                  <option key={a} value={a} />
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </div>
 
             <div>
               <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
                 Rubro o Sector <span className="text-republicano-red">*</span>
               </label>
-              <input
-                type="text"
+              <select
                 name="exp_rubro"
-                list="rubros-list"
                 value={formData.exp_rubro || ''}
                 onChange={handleInputChange}
-                placeholder="Ej: Sector Público, Retail..."
-                maxLength={50}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800 cursor-pointer"
                 required
-              />
-              <datalist id="rubros-list">
+              >
+                <option value="">Seleccione Sector Económico</option>
+                {formData.exp_rubro &&
+                  !RUBROS_COMUNES.includes(formData.exp_rubro) && (
+                    <option value={formData.exp_rubro}>
+                      {formData.exp_rubro}
+                    </option>
+                  )}
                 {RUBROS_COMUNES.map(r => (
-                  <option key={r} value={r} />
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </div>
           </div>
 
@@ -446,20 +456,20 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
             </div>
           </div>
 
-          {/* Breve descripción o detalle del cargo (máx. 200 caracteres) */}
+          {/* Breve descripción o detalle del cargo (máx. 400 caracteres) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy">
-                Descripción o Detalle del Cargo <span className="text-slate-400 font-normal font-sans">(Máx. 200 caracteres)</span>
+                Descripción o Detalle del Cargo <span className="text-slate-400 font-normal font-sans">(Máx. 400 caracteres)</span>
               </label>
               <span className={`text-[11px] font-bold font-condensed tracking-wider ${
-                (formData.exp_descripcion?.length || 0) >= 200 
+                (formData.exp_descripcion?.length || 0) >= 400 
                   ? 'text-republicano-red' 
-                  : (formData.exp_descripcion?.length || 0) >= 180 
+                  : (formData.exp_descripcion?.length || 0) >= 360 
                     ? 'text-amber-600' 
                     : 'text-slate-400'
               }`}>
-                {(formData.exp_descripcion || '').length}/200
+                {(formData.exp_descripcion || '').length}/400
               </span>
             </div>
             <textarea
@@ -467,7 +477,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
               value={formData.exp_descripcion || ''}
               onChange={handleInputChange}
               placeholder="Ej: Liderazgo de equipo multidisciplinario, diseño de estrategias comerciales y gestión de presupuestos..."
-              maxLength={200}
+              maxLength={400}
               rows={3}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800 resize-none transition-all placeholder:text-slate-400"
             />

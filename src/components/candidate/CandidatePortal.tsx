@@ -17,20 +17,26 @@ export const CandidatePortal: React.FC = () => {
   const [savingPersonal, setSavingPersonal] = useState<boolean>(false);
   const [activeSubTab, setActiveSubTab] = useState<'personal' | 'postitulos' | 'experiencias'>('personal');
 
+  const effectiveRut = datosPersonales?.rut || user?.rut || null;
+
   const loadData = async () => {
     if (!user) return;
     try {
       setLoading(true);
-      const dp = await CurriculumService.getDatosPersonales(user.id);
+      const dp = await CurriculumService.getDatosPersonales(user.id, user.rut);
       setDatosPersonales(dp);
 
-      if (dp?.rut) {
+      const candidateRut = dp?.rut || user.rut;
+      if (candidateRut) {
         const [pos, exp] = await Promise.all([
-          CurriculumService.getPostitulos(dp.rut),
-          CurriculumService.getExperiencias(dp.rut),
+          CurriculumService.getPostitulos(candidateRut),
+          CurriculumService.getExperiencias(candidateRut),
         ]);
         setPostitulos(pos);
         setExperiencias(exp);
+      } else {
+        setPostitulos([]);
+        setExperiencias([]);
       }
     } catch (err) {
       console.error('Error cargando antecedentes curriculares:', err);
@@ -41,13 +47,13 @@ export const CandidatePortal: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [user]);
+  }, [user?.id, user?.rut]);
 
   const handleSavePersonalData = async (data: Partial<DatosPersonales>) => {
     if (!user) return;
     setSavingPersonal(true);
     try {
-      const saved = await CurriculumService.upsertDatosPersonales(user.id, data);
+      const saved = await CurriculumService.upsertDatosPersonales(user.id, data, user.rut);
       setDatosPersonales(saved);
       if (saved.rut) {
         const [pos, exp] = await Promise.all([
@@ -63,33 +69,31 @@ export const CandidatePortal: React.FC = () => {
   };
 
   const handleSavePostitulo = async (item: Partial<Postitulo>) => {
-    if (!datosPersonales?.rut) return;
-    await CurriculumService.savePostitulo(datosPersonales.rut, item);
-    const updated = await CurriculumService.getPostitulos(datosPersonales.rut);
+    if (!effectiveRut) return;
+    await CurriculumService.savePostitulo(effectiveRut, item);
+    const updated = await CurriculumService.getPostitulos(effectiveRut);
     setPostitulos(updated);
   };
 
   const handleDeletePostitulo = async (id: string) => {
-    await CurriculumService.deletePostitulo(id);
-    if (datosPersonales?.rut) {
-      const updated = await CurriculumService.getPostitulos(datosPersonales.rut);
-      setPostitulos(updated);
-    }
+    if (!effectiveRut) return;
+    await CurriculumService.deletePostitulo(id, effectiveRut);
+    const updated = await CurriculumService.getPostitulos(effectiveRut);
+    setPostitulos(updated);
   };
 
   const handleSaveExperiencia = async (item: Partial<ExperienciaLaboral>) => {
-    if (!datosPersonales?.rut) return;
-    await CurriculumService.saveExperiencia(datosPersonales.rut, item);
-    const updated = await CurriculumService.getExperiencias(datosPersonales.rut);
+    if (!effectiveRut) return;
+    await CurriculumService.saveExperiencia(effectiveRut, item);
+    const updated = await CurriculumService.getExperiencias(effectiveRut);
     setExperiencias(updated);
   };
 
   const handleDeleteExperiencia = async (id: string) => {
-    await CurriculumService.deleteExperiencia(id);
-    if (datosPersonales?.rut) {
-      const updated = await CurriculumService.getExperiencias(datosPersonales.rut);
-      setExperiencias(updated);
-    }
+    if (!effectiveRut) return;
+    await CurriculumService.deleteExperiencia(id, effectiveRut);
+    const updated = await CurriculumService.getExperiencias(effectiveRut);
+    setExperiencias(updated);
   };
 
   if (loading) {
@@ -100,7 +104,10 @@ export const CandidatePortal: React.FC = () => {
     );
   }
 
-  const hasRut = Boolean(datosPersonales?.rut);
+  const hasRut = Boolean(effectiveRut);
+  const displayFullName = datosPersonales?.nombres
+    ? `${datosPersonales.nombres} ${datosPersonales.apellido_paterno || ''}`.trim()
+    : user?.username;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -120,13 +127,13 @@ export const CandidatePortal: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-bold font-condensed tracking-wider uppercase mb-3 text-white border border-white/20">
               <Shield className="w-3.5 h-3.5 text-white" />
-              <span>Respaldo Curricular en Repositorio de Talento</span>
+              <span>Ficha Personal Exclusiva {effectiveRut ? `• RUT: ${effectiveRut}` : ''}</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black font-display tracking-tight text-white drop-shadow-sm">
-              Bienvenido, {datosPersonales?.nombres || user?.username}
+              Bienvenido, {displayFullName}
             </h1>
             <p className="text-blue-100 text-sm mt-2 max-w-xl font-normal leading-relaxed">
-              Mantén actualizados tus antecedentes personales, certificaciones académicas y trayectoria laboral en el repositorio oficial de profesionales.
+              Aquí puedes consultar y actualizar de forma privada únicamente tus antecedentes personales, certificaciones académicas y trayectoria laboral.
             </p>
           </div>
 
@@ -137,7 +144,7 @@ export const CandidatePortal: React.FC = () => {
                 {postitulos.length}
               </span>
               <span className="text-[11px] font-condensed font-bold uppercase tracking-wider text-blue-200">
-                Postítulos
+                Títulos y Postítulos
               </span>
             </div>
             <div className="p-2">
@@ -180,7 +187,7 @@ export const CandidatePortal: React.FC = () => {
           style={activeSubTab === 'postitulos' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
         >
           <GraduationCap className="w-4 h-4" />
-          <span>2. Postítulos ({postitulos.length})</span>
+          <span>2. Títulos y Postítulos ({postitulos.length})</span>
         </button>
 
         <button
@@ -202,6 +209,8 @@ export const CandidatePortal: React.FC = () => {
         {activeSubTab === 'personal' && (
           <PersonalDataForm
             initialData={datosPersonales}
+            defaultRut={user?.rut}
+            defaultEmail={user?.email}
             onSave={handleSavePersonalData}
             isSaving={savingPersonal}
           />
@@ -209,7 +218,7 @@ export const CandidatePortal: React.FC = () => {
 
         {activeSubTab === 'postitulos' && (
           <PostitulosSection
-            rut={datosPersonales?.rut || null}
+            rut={effectiveRut}
             postitulos={postitulos}
             onSavePostitulo={handleSavePostitulo}
             onDeletePostitulo={handleDeletePostitulo}
@@ -219,7 +228,7 @@ export const CandidatePortal: React.FC = () => {
 
         {activeSubTab === 'experiencias' && (
           <ExperienciasSection
-            rut={datosPersonales?.rut || null}
+            rut={effectiveRut}
             experiencias={experiencias}
             onSaveExperiencia={handleSaveExperiencia}
             onDeleteExperiencia={handleDeleteExperiencia}

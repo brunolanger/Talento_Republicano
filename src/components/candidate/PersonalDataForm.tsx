@@ -14,23 +14,41 @@ import {
   AlertCircle, 
   Save, 
   User, 
-  Lock
+  Lock,
+  CheckSquare,
+  Square,
+  FileText
 } from 'lucide-react';
 import { Alert } from '../common/Alert';
+import { useAuth } from '../../context/AuthContext';
+import { TermsConsentView } from './TermsConsentView';
 
 interface PersonalDataFormProps {
   initialData: DatosPersonales | null;
+  defaultRut?: string;
+  defaultEmail?: string;
   onSave: (data: Partial<DatosPersonales>) => Promise<void>;
   isSaving: boolean;
 }
 
+function normalizeGenero(raw?: string | null): string {
+  if (!raw) return 'Masculino';
+  const upper = raw.trim().toUpperCase();
+  if (upper === 'FEMENINO') return 'Femenino';
+  if (upper === 'MASCULINO') return 'Masculino';
+  return raw;
+}
+
 export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
   initialData,
+  defaultRut,
+  defaultEmail,
   onSave,
   isSaving,
 }) => {
+  const { user, acceptTerms } = useAuth();
   const [formData, setFormData] = useState<Partial<DatosPersonales>>({
-    rut: '',
+    rut: defaultRut || '',
     nombres: '',
     apellido_paterno: '',
     apellido_materno: '',
@@ -38,12 +56,12 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     nacionalidad: 'Chilena',
     genero: 'Masculino',
     pais: 'Chile',
-    region: 'Metropolitana de Santiago',
-    comuna: 'Santiago',
-    ciudad: 'Santiago',
+    region: 'La Araucanía',
+    comuna: '',
+    ciudad: '',
     direccion: '',
-    email: '',
-    email_2: '',
+    email: defaultEmail || '',
+    email_2: defaultEmail || '',
     password: '',
     numero_cel: '',
   });
@@ -52,20 +70,51 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
   const [runValid, setRunValid] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showTermsInCentralFrame, setShowTermsInCentralFrame] = useState<boolean>(false);
+  const [pendingSavePayload, setPendingSavePayload] = useState<Partial<DatosPersonales> | null>(null);
+  const [processingTerms, setProcessingTerms] = useState<boolean>(false);
+
+  const hasAcceptedTerms = Boolean(user?.acepta);
 
   useEffect(() => {
     if (initialData) {
+      const resolvedRut = initialData.rut || defaultRut || '';
+      const resolvedEmail = initialData.email ?? defaultEmail ?? '';
       setFormData({
         ...initialData,
-        email_2: initialData.email_2 || initialData.email || '',
-        password: initialData.password || '',
+        rut: resolvedRut,
+        nombres: initialData.nombres || '',
+        apellido_paterno: initialData.apellido_paterno || '',
+        apellido_materno: initialData.apellido_materno || '',
+        fec_nacimiento: initialData.fec_nacimiento || '',
+        nacionalidad: initialData.nacionalidad || 'Chilena',
+        genero: normalizeGenero(initialData.genero),
+        pais: initialData.pais || 'Chile',
+        region: initialData.region || 'La Araucanía',
+        comuna: initialData.comuna || '',
+        ciudad: initialData.ciudad || initialData.comuna || '',
+        direccion: initialData.direccion || '',
+        numero_cel: initialData.numero_cel || '',
+        email: resolvedEmail,
+        email_2: initialData.email_2 || resolvedEmail,
       });
-      if (initialData.rut) {
-        const check = validateRun(initialData.rut);
+      if (resolvedRut) {
+        const check = validateRun(resolvedRut);
+        setRunValid(check.isValid);
+      }
+    } else if (defaultRut || defaultEmail) {
+      setFormData(prev => ({
+        ...prev,
+        rut: prev.rut || defaultRut || '',
+        email: prev.email || defaultEmail || '',
+        email_2: prev.email_2 || defaultEmail || '',
+      }));
+      if (defaultRut) {
+        const check = validateRun(defaultRut);
         setRunValid(check.isValid);
       }
     }
-  }, [initialData]);
+  }, [initialData, defaultRut, defaultEmail]);
 
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value;
@@ -110,6 +159,12 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         comuna: primera,
         ciudad: primera
       }));
+    } else if (name === 'email') {
+      setFormData(prev => ({
+        ...prev,
+        email: value,
+        email_2: prev.email_2 === prev.email || !prev.email_2 ? value : prev.email_2,
+      }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
@@ -120,28 +175,48 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     setSuccessMessage(null);
     setErrorMessage(null);
 
-    const runValidation = validateRun(formData.rut);
-    if (!runValidation.isValid) {
+    const effectiveRut = formData.rut || defaultRut || initialData?.rut || '';
+    const runValidation = validateRun(effectiveRut);
+    const cleanRut = runValidation.isValid
+      ? runValidation.cleanRun
+      : formatRunInput(effectiveRut.trim()).toUpperCase();
+
+    if (!cleanRut) {
       setRunError(runValidation.error || 'RUN chileno inválido');
-      setErrorMessage('Por favor ingrese un RUN chileno válido (Módulo 11)');
+      setErrorMessage('Por favor ingrese un RUN chileno válido');
       return;
     }
 
-    if (!formData.nombres || !formData.apellido_paterno) {
+    if (!formData.nombres?.trim() || !formData.apellido_paterno?.trim()) {
       setErrorMessage('Nombres y Apellido Paterno son obligatorios');
       return;
     }
 
-    if (formData.email && formData.email_2 && formData.email.trim().toLowerCase() !== formData.email_2.trim().toLowerCase()) {
+    if (
+      formData.email &&
+      formData.email_2 &&
+      formData.email.trim().toLowerCase() !== formData.email_2.trim().toLowerCase()
+    ) {
       setErrorMessage('Los correos electrónicos de contacto no coinciden');
       return;
     }
 
+    const payloadToSave: Partial<DatosPersonales> = {
+      ...formData,
+      rut: cleanRut,
+    };
+
+    // Si aún no se han aceptado los Términos y Condiciones en perfiles_usuarios.acepta,
+    // desplegar la cláusula en el frame central las veces que sea necesario antes de grabar
+    if (!hasAcceptedTerms) {
+      setPendingSavePayload(payloadToSave);
+      setShowTermsInCentralFrame(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     try {
-      await onSave({
-        ...formData,
-        rut: runValidation.cleanRun,
-      });
+      await onSave(payloadToSave);
       setSuccessMessage('Datos personales guardados exitosamente');
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
@@ -149,7 +224,45 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     }
   };
 
-  const isRutLocked = Boolean(initialData?.rut);
+  const handleAcceptTermsAndContinue = async () => {
+    setProcessingTerms(true);
+    setErrorMessage(null);
+    try {
+      await acceptTerms();
+      if (pendingSavePayload) {
+        await onSave(pendingSavePayload);
+        setPendingSavePayload(null);
+        setSuccessMessage('Términos aceptados y datos personales guardados exitosamente');
+        setTimeout(() => setSuccessMessage(null), 4500);
+      } else {
+        setSuccessMessage('Términos y Condiciones aceptados exitosamente');
+        setTimeout(() => setSuccessMessage(null), 4000);
+      }
+      setShowTermsInCentralFrame(false);
+    } finally {
+      setProcessingTerms(false);
+    }
+  };
+
+  // El RUT siempre está bloqueado al RUT del usuario autenticado
+  const isRutLocked = Boolean(initialData?.rut || defaultRut);
+
+  if (showTermsInCentralFrame) {
+    return (
+      <TermsConsentView
+        initialAccepted={hasAcceptedTerms}
+        isSubmitting={processingTerms || isSaving}
+        onAcceptAndContinue={handleAcceptTermsAndContinue}
+        onCancel={() => {
+          setShowTermsInCentralFrame(false);
+          setPendingSavePayload(null);
+          if (!hasAcceptedTerms) {
+            setErrorMessage('Para guardar modificaciones en sus Datos Personales debe aceptar los Términos y Condiciones.');
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-republicano-border shadow-sm p-6 sm:p-8 space-y-8">
@@ -161,7 +274,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
             1. Antecedentes Personales
           </h3>
           <p className="text-xs text-republicano-gray mt-1">
-            Información de identificación civil según el estándar chileno.
+            Información personal exclusiva de tu cuenta. Puedes revisar y modificar tus antecedentes aquí.
           </p>
         </div>
       </div>
@@ -193,7 +306,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
                 value={formData.rut || ''}
                 onChange={handleRutChange}
                 disabled={isRutLocked}
-                placeholder="Ej: 13961491-7"
+                placeholder="Ej: 12345678-9"
                 maxLength={10}
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono tracking-wider transition-all focus:outline-none focus:ring-2 ${
                   isRutLocked
@@ -218,7 +331,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
             </div>
             {isRutLocked && (
               <p className="text-[11px] text-slate-400 mt-1">
-                El RUN queda vinculado a tu cuenta de manera inmutable.
+                El RUN está asociado de manera exclusiva e inmutable a tu cuenta.
               </p>
             )}
             {runError && !isRutLocked && (
@@ -244,7 +357,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               value={formData.nombres || ''}
               onChange={handleInputChange}
               placeholder="Ej: Gonzalo Andrés"
-              maxLength={80}
+              maxLength={100}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             />
@@ -261,7 +374,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               value={formData.apellido_paterno || ''}
               onChange={handleInputChange}
               placeholder="Ej: Pérez"
-              maxLength={20}
+              maxLength={50}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
               required
             />
@@ -278,7 +391,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               value={formData.apellido_materno || ''}
               onChange={handleInputChange}
               placeholder="Ej: Lagos"
-              maxLength={20}
+              maxLength={50}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
@@ -300,14 +413,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
           {/* Nacionalidad */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              Nacionalidad <span className="text-republicano-red">*</span>
+              Nacionalidad
             </label>
             <select
               name="nacionalidad"
               value={formData.nacionalidad || 'Chilena'}
               onChange={handleInputChange}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
-              required
             >
               {NACIONALIDADES.map(n => (
                 <option key={n} value={n}>{n}</option>
@@ -345,14 +457,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
           {/* País de Residencia */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              País de Residencia <span className="text-republicano-red">*</span>
+              País de Residencia
             </label>
             <select
               name="pais"
               value={formData.pais || 'Chile'}
               onChange={handleInputChange}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
-              required
             >
               {PAISES_MUNDO.map(p => (
                 <option key={p} value={p}>{p}</option>
@@ -363,14 +474,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
           {/* Región */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              Región <span className="text-republicano-red">*</span>
+              Región
             </label>
             <select
               name="region"
-              value={formData.region || 'Metropolitana de Santiago'}
+              value={formData.region || 'La Araucanía'}
               onChange={handleInputChange}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
-              required
             >
               {REGIONES_CHILE.map(r => (
                 <option key={r} value={r}>{r}</option>
@@ -381,14 +491,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
           {/* Comuna */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              Comuna <span className="text-republicano-red">*</span>
+              Comuna
             </label>
             <select
               name="comuna"
               value={formData.comuna || ''}
               onChange={handleInputChange}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
-              required
             >
               <option value="">Seleccione Comuna</option>
               {formData.comuna && !comunasDeRegion.includes(formData.comuna) && !TODAS_COMUNAS_CHILE.includes(formData.comuna) && (
@@ -412,14 +521,13 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
           {/* Ciudad */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              Ciudad <span className="text-republicano-red">*</span>
+              Ciudad
             </label>
             <select
               name="ciudad"
               value={formData.ciudad || ''}
               onChange={handleInputChange}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900 cursor-pointer"
-              required
             >
               <option value="">Seleccione Ciudad / Comuna</option>
               {formData.ciudad && !comunasDeRegion.includes(formData.ciudad) && !TODAS_COMUNAS_CHILE.includes(formData.ciudad) && (
@@ -451,7 +559,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
               value={formData.direccion || ''}
               onChange={handleInputChange}
               placeholder="Calle, número, depto / casa"
-              maxLength={80}
+              maxLength={150}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
             />
           </div>
@@ -506,12 +614,46 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         </div>
       </div>
 
-      {/* Botón de Guardar */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
+      {/* Botón Check Acepto Términos y Condiciones y Botón de Guardar */}
+      <div className="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
+          <button
+            type="button"
+            onClick={() => {
+              setPendingSavePayload(null);
+              setShowTermsInCentralFrame(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2.5 text-left cursor-pointer group"
+          >
+            {hasAcceptedTerms ? (
+              <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0" />
+            ) : (
+              <Square className="w-5 h-5 text-slate-400 group-hover:text-[#2b456d] shrink-0" />
+            )}
+            <span className="text-xs sm:text-sm font-bold text-republicano-navy group-hover:underline">
+              Acepto Términos y Condiciones
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPendingSavePayload(null);
+              setShowTermsInCentralFrame(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-1 text-[11px] font-bold font-condensed uppercase tracking-wider text-[#2b456d] hover:text-[#ad0e24] transition-colors cursor-pointer ml-1"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>(Ver cláusula)</span>
+          </button>
+        </div>
+
         <button
           type="submit"
           disabled={isSaving}
-          className="btn-republicano-primary inline-flex items-center gap-2 px-7 py-3 font-bold font-condensed uppercase tracking-wider text-sm rounded-full shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
+          className="btn-republicano-primary inline-flex items-center justify-center gap-2 px-7 py-3 font-bold font-condensed uppercase tracking-wider text-sm rounded-full shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer"
           style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
         >
           <Save className="w-4 h-4 text-white" />

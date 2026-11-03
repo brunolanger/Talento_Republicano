@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthService } from './services/authService';
 import { Navbar } from './components/layout/Navbar';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
+import { ChangePasswordModal } from './components/auth/ChangePasswordModal';
 import { CandidatePortal } from './components/candidate/CandidatePortal';
 import { AdminView } from './components/admin/AdminView';
 import { RecruiterDashboard } from './components/recruiter/RecruiterDashboard';
@@ -15,11 +17,15 @@ const MainLayout: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<string>('candidate');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
+  const normalizedRole = user?.rol ? AuthService.normalizeRole(user.rol) : null;
+  const isCandidateOnly = !user || (normalizedRole !== 'Administrador' && normalizedRole !== 'Reclutador');
+
   useEffect(() => {
     if (user) {
-      if (user.rol === 'Administrador') {
+      const role = AuthService.normalizeRole(user.rol);
+      if (role === 'Administrador') {
         setCurrentTab('admin');
-      } else if (user.rol === 'Reclutador') {
+      } else if (role === 'Reclutador') {
         setCurrentTab('recruiter');
       } else {
         setCurrentTab('candidate');
@@ -27,12 +33,35 @@ const MainLayout: React.FC = () => {
     }
   }, [user?.id, user?.rol]);
 
+  const handleSelectTab = (tab: string) => {
+    if (tab === 'change-password') {
+      setCurrentTab('change-password');
+      return;
+    }
+    if (isCandidateOnly) {
+      setCurrentTab('candidate');
+      return;
+    }
+    // Reclutador no tiene acceso a pestaña admin
+    if (normalizedRole === 'Reclutador' && tab === 'admin') {
+      setCurrentTab('recruiter');
+      return;
+    }
+    setCurrentTab(tab);
+  };
+
+  const getDefaultTab = () => {
+    if (normalizedRole === 'Administrador') return 'admin';
+    if (normalizedRole === 'Reclutador') return 'recruiter';
+    return 'candidate';
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-republicano-light text-slate-800">
       {/* Barra de Navegación Institucional */}
       <Navbar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={handleSelectTab}
         onOpenLogin={() => setAuthMode('login')}
         onOpenRegister={() => setAuthMode('register')}
       />
@@ -53,6 +82,12 @@ const MainLayout: React.FC = () => {
           </div>
         ) : (
           <>
+            {currentTab === 'change-password' && (
+              <ProtectedRoute allowedRoles={['Usuario', 'Administrador', 'Reclutador']}>
+                <ChangePasswordModal onClose={() => setCurrentTab(getDefaultTab())} />
+              </ProtectedRoute>
+            )}
+
             {currentTab === 'candidate' && (
               <ProtectedRoute allowedRoles={['Usuario', 'Administrador', 'Reclutador']}>
                 <CandidatePortal />

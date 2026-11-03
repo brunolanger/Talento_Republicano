@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types/auth.types';
+import { AuthService } from '../../services/authService';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { ShieldAlert } from 'lucide-react';
 
@@ -45,7 +46,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.rol)) {
+  const normalizedUserRole = AuthService.normalizeRole(user.rol);
+  if (allowedRoles && !allowedRoles.includes(normalizedUserRole)) {
     return (
       <div className="max-w-lg mx-auto my-12 p-8 bg-white border border-rose-200 rounded-2xl shadow-sm text-center">
         <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">

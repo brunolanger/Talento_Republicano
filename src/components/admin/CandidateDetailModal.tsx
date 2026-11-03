@@ -2,7 +2,7 @@ import React from 'react';
 import { CompleteCandidateProfile } from '../../types/curriculum.types';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
-import { formatExperienceDuration } from '../../utils/dateCalculator';
+import { calculateAge, formatExperienceDuration, sortExperienciasDesc, sortPostitulosDesc } from '../../utils/dateCalculator';
 import { isProtectedUser } from '../../utils/userSecurity';
 import { 
   User, 
@@ -17,6 +17,8 @@ interface CandidateDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRequestDelete?: (candidate: CompleteCandidateProfile) => void;
+  hideRut?: boolean;
+  hideAddress?: boolean;
 }
 
 export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
@@ -24,6 +26,8 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   isOpen,
   onClose,
   onRequestDelete,
+  hideRut = false,
+  hideAddress = false,
 }) => {
   if (!candidate) return null;
 
@@ -31,6 +35,10 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   const fullName = dp
     ? `${dp.nombres} ${dp.apellido_paterno} ${dp.apellido_materno || ''}`.trim()
     : candidate.username;
+  const sortedPostitulos = sortPostitulosDesc(candidate.postitulos);
+  const sortedExperiencias = sortExperienciasDesc(candidate.experiencias);
+  const candidateAge = calculateAge(dp?.fec_nacimiento);
+  const ageDisplay = candidateAge !== null ? `${candidateAge} años` : 'No informada';
 
   return (
     <Modal
@@ -54,10 +62,14 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                 </Badge>
               </div>
               <p className="text-xs text-republicano-gray flex items-center gap-3 mt-1 font-medium">
-                <span className="font-mono font-bold text-republicano-navy">
-                  RUN: {dp?.rut || 'Sin registrar'}
-                </span>
-                <span>•</span>
+                {!hideRut && (
+                  <>
+                    <span className="font-mono font-bold text-republicano-navy">
+                      RUN: {dp?.rut || 'Sin registrar'}
+                    </span>
+                    <span>•</span>
+                  </>
+                )}
                 <span className="flex items-center gap-1">
                   <Mail className="w-3 h-3" /> {candidate.user_email}
                 </span>
@@ -94,25 +106,27 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                 <span className="font-semibold text-slate-800 mt-0.5 block">{dp.genero || 'No informado'}</span>
               </div>
               <div>
-                <span className="text-slate-400 block font-medium">Fecha Nacimiento</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">{dp.fec_nacimiento || 'No informada'}</span>
+                <span className="text-slate-400 block font-medium">Edad</span>
+                <span className="font-semibold text-slate-800 mt-0.5 block">{ageDisplay}</span>
               </div>
               <div>
                 <span className="text-slate-400 block font-medium">Teléfono Celular</span>
                 <span className="font-semibold text-slate-800 mt-0.5 block">{dp.numero_cel || 'No informado'}</span>
               </div>
-              <div>
+              <div className={hideAddress ? 'sm:col-span-2' : ''}>
                 <span className="text-slate-400 block font-medium">País / Región</span>
                 <span className="font-semibold text-slate-800 mt-0.5 block">{dp.pais} / {dp.region}</span>
               </div>
-              <div>
+              <div className={hideAddress ? 'sm:col-span-2' : ''}>
                 <span className="text-slate-400 block font-medium">Comuna / Ciudad</span>
                 <span className="font-semibold text-slate-800 mt-0.5 block">{dp.comuna} {dp.ciudad ? `(${dp.ciudad})` : ''}</span>
               </div>
-              <div className="sm:col-span-2">
-                <span className="text-slate-400 block font-medium">Dirección Particular</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">{dp.direccion || 'No informada'}</span>
-              </div>
+              {!hideAddress && (
+                <div className="sm:col-span-2">
+                  <span className="text-slate-400 block font-medium">Dirección Particular</span>
+                  <span className="font-semibold text-slate-800 mt-0.5 block">{dp.direccion || 'No informada'}</span>
+                </div>
+              )}
             </div>
           ) : (
             <p className="text-xs text-slate-400 italic bg-slate-50 p-4 rounded-xl border border-dashed border-slate-200">
@@ -121,26 +135,43 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
           )}
         </div>
 
-        {/* 2. POSTÍTULOS Y DIPLOMADOS */}
+        {/* 2. TÍTULOS Y POSTÍTULOS */}
         <div>
           <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-3 flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-republicano-blue" />
-            <span>2. Postítulos y Diplomados ({candidate.postitulos.length})</span>
+            <span>2. Títulos y Postítulos ({sortedPostitulos.length})</span>
             <div className="h-px bg-slate-200 flex-1"></div>
           </h4>
 
-          {candidate.postitulos.length === 0 ? (
+          {sortedPostitulos.length === 0 ? (
             <p className="text-xs text-slate-400 italic bg-slate-50 p-4 rounded-xl border border-dashed border-slate-200">
-              Sin registros de postítulos acreditados.
+              Sin registros de títulos ni postítulos acreditados.
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {candidate.postitulos.map((pos, idx) => (
+              {sortedPostitulos.map((pos, idx) => (
                 <div key={pos.id || idx} className="border border-slate-200 rounded-xl p-4 bg-white shadow-xs">
                   <div className="flex items-center justify-between mb-1.5">
-                    <Badge variant="blue" size="sm">
-                      {pos.pos_tipo_postitulo}
-                    </Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Badge variant="blue" size="sm">
+                        {pos.pos_tipo_postitulo}
+                      </Badge>
+                      <Badge
+                        variant={
+                          (pos.pos_estado || 'Titulado') === 'Titulado'
+                            ? 'green'
+                            : pos.pos_estado === 'Egresado'
+                              ? 'amber'
+                              : 'gray'
+                        }
+                        size="sm"
+                      >
+                        {pos.pos_estado || 'Titulado'}
+                        {pos.pos_anio && (pos.pos_estado || 'Titulado') !== 'En Curso'
+                          ? ` (${pos.pos_anio})`
+                          : ''}
+                      </Badge>
+                    </div>
                     <span className="text-[11px] text-slate-400">{pos.pos_pais}</span>
                   </div>
                   <h5 className="font-bold text-slate-900 text-sm font-display">{pos.pos_titulo}</h5>
@@ -159,17 +190,17 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
         <div>
           <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-3 flex items-center gap-2">
             <Briefcase className="w-4 h-4 text-republicano-red" />
-            <span>3. Experiencia Laboral ({candidate.experiencias.length})</span>
+            <span>3. Experiencia Laboral ({sortedExperiencias.length})</span>
             <div className="h-px bg-slate-200 flex-1"></div>
           </h4>
 
-          {candidate.experiencias.length === 0 ? (
+          {sortedExperiencias.length === 0 ? (
             <p className="text-xs text-slate-400 italic bg-slate-50 p-4 rounded-xl border border-dashed border-slate-200">
               Sin registros de experiencia laboral añadidos.
             </p>
           ) : (
             <div className="space-y-3">
-              {candidate.experiencias.map((exp, idx) => {
+              {sortedExperiencias.map((exp, idx) => {
                 const duration = formatExperienceDuration(exp.exp_inicio, exp.exp_fin);
                 return (
                   <div key={exp.id || idx} className="border border-slate-200 rounded-xl p-4 bg-white shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">

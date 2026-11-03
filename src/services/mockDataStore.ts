@@ -15,6 +15,7 @@ export interface StoredUser extends UserProfile {
 const DEFAULT_USERS: StoredUser[] = [
   {
     id: 'a0000000-0000-0000-0000-000000000001',
+    rut: '11111111-1',
     username: 'Admin',
     email: 'admin@local.test',
     rol: 'Administrador',
@@ -23,6 +24,7 @@ const DEFAULT_USERS: StoredUser[] = [
   },
   {
     id: 'a0000000-0000-0000-0000-000000000002',
+    rut: '22222222-2',
     username: 'Reclutador',
     email: 'reclutador@local.test',
     rol: 'Reclutador',
@@ -31,6 +33,7 @@ const DEFAULT_USERS: StoredUser[] = [
   },
   {
     id: 'b0000000-0000-0000-0000-000000000001',
+    rut: '14567890-0',
     username: 'Candidato',
     email: 'candidato1@test.cl',
     rol: 'Usuario',
@@ -39,6 +42,7 @@ const DEFAULT_USERS: StoredUser[] = [
   },
   {
     id: 'b0000000-0000-0000-0000-000000000002',
+    rut: '16452890-1',
     username: 'carolina_matthei',
     email: 'candidato2@test.cl',
     rol: 'Usuario',
@@ -47,6 +51,7 @@ const DEFAULT_USERS: StoredUser[] = [
   },
   {
     id: 'b0000000-0000-0000-0000-000000000003',
+    rut: '15000005-K',
     username: 'rodrigo_silva',
     email: 'candidato3@test.cl',
     rol: 'Usuario',
@@ -55,10 +60,11 @@ const DEFAULT_USERS: StoredUser[] = [
   },
   {
     id: 'b0000000-0000-0000-0000-000000000004',
+    rut: '13961491-7',
     username: 'blanger',
     email: 'blanger@gmail.com',
     rol: 'Usuario',
-    passwordHash: 'nuevo123',
+    passwordHash: 'tuty1386',
     created_at: new Date().toISOString(),
   },
 ];
@@ -305,7 +311,14 @@ class MockDataStore {
   }
 
   getUsers(): StoredUser[] {
-    return this.getStorage<StoredUser[]>(STORAGE_USERS_KEY, DEFAULT_USERS);
+    const stored = this.getStorage<StoredUser[]>(STORAGE_USERS_KEY, DEFAULT_USERS);
+    return stored.map(u => {
+      if (u.rut) return u;
+      const defaultMatch = DEFAULT_USERS.find(
+        d => d.id === u.id || d.username.toLowerCase() === u.username.toLowerCase()
+      );
+      return defaultMatch?.rut ? { ...u, rut: defaultMatch.rut } : u;
+    });
   }
 
   saveUsers(users: StoredUser[]): void {

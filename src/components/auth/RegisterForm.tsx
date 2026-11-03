@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, Mail, User, AlertCircle, ArrowRight, UserPlus } from 'lucide-react';
+import { Lock, Mail, User, CreditCard, AlertCircle, ArrowRight } from 'lucide-react';
+import { formatRunInput, validateRun } from '../../utils/runValidator';
 
 interface RegisterFormProps {
   onSuccess?: () => void;
@@ -12,19 +13,31 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   onSwitchToLogin,
 }) => {
   const { register, error, clearError, loading } = useAuth();
+  const [rut, setRut] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
+  const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setRut(formatRunInput(e.target.value));
+    if (localError) setLocalError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
     clearError();
 
-    if (!username.trim() || !email.trim() || !password) {
+    if (!rut.trim() || !username.trim() || !email.trim() || !password) {
       setLocalError('Por favor complete todos los campos');
+      return;
+    }
+
+    const runCheck = validateRun(rut.trim());
+    if (!runCheck.isValid) {
+      setLocalError(runCheck.error || 'El RUT ingresado no es válido');
       return;
     }
 
@@ -40,12 +53,13 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 
     try {
       await register({
+        rut: runCheck.cleanRun,
         username: username.trim(),
         email: email.trim(),
         password,
       });
       if (onSuccess) onSuccess();
-    } catch (err: any) {
+    } catch {
       // Error manejado en contexto
     }
   };
@@ -77,6 +91,26 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 
       {/* Formulario */}
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
+            RUT
+          </label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <CreditCard className="w-4 h-4" />
+            </span>
+            <input
+              type="text"
+              value={rut}
+              onChange={handleRutChange}
+              maxLength={10}
+              placeholder="Ej: 12345678-9"
+              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
+              required
+            />
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
             Nombre de Usuario

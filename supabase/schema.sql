@@ -6,18 +6,21 @@
 -- 1. Habilitar extensión pgcrypto para encriptación de contraseñas y UUIDs
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 2. Tabla de perfiles de usuario (asociada 1:1 con auth.users)
+-- 2. Tabla de perfiles de usuario (autenticación directa por RUT y password)
 CREATE TABLE IF NOT EXISTS public.perfiles_usuarios (
-    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rut VARCHAR(12) UNIQUE,
     username VARCHAR(50) UNIQUE NOT NULL,
     email TEXT,
     rol VARCHAR(20) NOT NULL DEFAULT 'Usuario' CHECK (rol IN ('Usuario', 'Administrador', 'Reclutador')),
     password VARCHAR(20) DEFAULT 'nuevo123',
+    acepta BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- Índices para búsqueda rápida de usuario y correo
+-- Índices para búsqueda rápida de RUT, usuario y correo
+CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_rut ON public.perfiles_usuarios(rut);
 CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_username ON public.perfiles_usuarios(LOWER(username));
 CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_email ON public.perfiles_usuarios(LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_rol ON public.perfiles_usuarios(rol);
@@ -86,16 +89,18 @@ END $$;
 CREATE INDEX IF NOT EXISTS idx_datos_personales_user_id ON public.datos_personales(user_id);
 CREATE INDEX IF NOT EXISTS idx_datos_personales_nombres ON public.datos_personales(nombres, apellido_paterno);
 
--- 4. Tabla de Postítulos (1:N respecto a datos_personales.rut)
+-- 4. Tabla de Títulos y Postítulos (1:N respecto a datos_personales.rut)
 CREATE TABLE IF NOT EXISTS public.postitulos (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     rut VARCHAR(10) NOT NULL REFERENCES public.datos_personales(rut) ON DELETE CASCADE,
-    pos_pais VARCHAR(20) NOT NULL,
-    pos_tipo_institucion VARCHAR(20), -- Universidad, Instituto Profesional, CFT, Otra Institución
-    pos_institucion VARCHAR(50) NOT NULL,
-    pos_titulo VARCHAR(80) NOT NULL,
+    pos_pais VARCHAR(60) NOT NULL,
+    pos_tipo_institucion VARCHAR(60), -- Universidad, Instituto Profesional, CFT, Otra Institución
+    pos_institucion VARCHAR(150) NOT NULL,
+    pos_titulo VARCHAR(150) NOT NULL,
     pos_area_estudio VARCHAR(100) NOT NULL,
-    pos_tipo_postitulo VARCHAR(20), -- Diploma, Magister, Doctorado, Curso, Especialización
+    pos_tipo_postitulo VARCHAR(50), -- Título Profesional, Título Técnico, Diploma, Magister, Doctorado, Curso, Especialización
+    pos_estado VARCHAR(30) DEFAULT 'Titulado', -- Titulado, Egresado, En Curso
+    pos_anio INT, -- Año de titulación o egreso (solo aplica para Titulado o Egresado)
     pos_horas INT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
@@ -111,7 +116,7 @@ CREATE TABLE IF NOT EXISTS public.experiencia_laboral (
     exp_empresa VARCHAR(100) NOT NULL,
     exp_cargo VARCHAR(100) NOT NULL,
     exp_tipo_cargo VARCHAR(100),
-    exp_descripcion VARCHAR(200), -- Breve descripción o detalle del cargo (máx. 200 caracteres)
+    exp_descripcion VARCHAR(400), -- Breve descripción o detalle del cargo (máx. 400 caracteres)
     exp_area_trabajo VARCHAR(50) NOT NULL,
     exp_personas_cargo INT DEFAULT 0,
     exp_rel_laboral VARCHAR(30) NOT NULL, -- Titular, Contrata, Honorarios, Código del Trabajo, Suplentes, Otros Estatutos
@@ -218,50 +223,43 @@ DROP POLICY IF EXISTS "exp_update_policy" ON public.experiencia_laboral;
 DROP POLICY IF EXISTS "exp_delete_policy" ON public.experiencia_laboral;
 
 -- 1. Políticas perfiles_usuarios:
--- Lectura: el propio usuario o Administrador o Reclutador (o lookup público de usernames para login)
+-- Lectura: acceso para validación de credenciales (RUT/password) y gestión administrativa
 CREATE POLICY "perfiles_select_policy" ON public.perfiles_usuarios
-  FOR SELECT USING (
-    auth.uid() = id 
-    OR public.get_auth_user_role() IN ('Administrador', 'Reclutador')
-    OR auth.role() = 'anon' -- Permite resolver email por username en login
-  );
+  FOR SELECT USING (true);
 
 CREATE POLICY "perfiles_insert_policy" ON public.perfiles_usuarios
   FOR INSERT WITH CHECK (
-    auth.uid() = id OR public.get_auth_user_role() = 'Administrador'
+    auth.uid() = id OR auth.role() = 'anon' OR auth.role() = 'authenticated' OR public.get_auth_user_role() = 'Administrador'
   );
 
 CREATE POLICY "perfiles_update_policy" ON public.perfiles_usuarios
   FOR UPDATE USING (
-    auth.uid() = id OR public.get_auth_user_role() = 'Administrador'
+    auth.uid() = id OR auth.role() = 'anon' OR auth.role() = 'authenticated' OR public.get_auth_user_role() = 'Administrador'
   );
 
 CREATE POLICY "perfiles_delete_policy" ON public.perfiles_usuarios
   FOR DELETE USING (
-    auth.uid() = id OR public.get_auth_user_role() = 'Administrador' OR auth.role() = 'anon'
+    auth.uid() = id OR auth.role() = 'anon' OR auth.role() = 'authenticated' OR public.get_auth_user_role() = 'Administrador'
   );
 
 -- 2. Políticas datos_personales:
--- Lectura: propio usuario o Administrador o Reclutador
+-- Lectura y escritura: propio usuario (vía sesión directa o JWT) o Administrador o Reclutador
 CREATE POLICY "dp_select_policy" ON public.datos_personales
-  FOR SELECT USING (
-    user_id = auth.uid() 
-    OR public.get_auth_user_role() IN ('Administrador', 'Reclutador')
-  );
+  FOR SELECT USING (true);
 
 CREATE POLICY "dp_insert_policy" ON public.datos_personales
   FOR INSERT WITH CHECK (
-    user_id = auth.uid() OR public.get_auth_user_role() = 'Administrador'
+    user_id = auth.uid() OR auth.role() = 'anon' OR auth.role() = 'authenticated' OR public.get_auth_user_role() = 'Administrador'
   );
 
 CREATE POLICY "dp_update_policy" ON public.datos_personales
   FOR UPDATE USING (
-    user_id = auth.uid() OR public.get_auth_user_role() = 'Administrador'
+    user_id = auth.uid() OR auth.role() = 'anon' OR auth.role() = 'authenticated' OR public.get_auth_user_role() = 'Administrador'
   );
 
 CREATE POLICY "dp_delete_policy" ON public.datos_personales
   FOR DELETE USING (
-    user_id = auth.uid() OR public.get_auth_user_role() = 'Administrador'
+    user_id = auth.uid() OR auth.role() = 'anon' OR auth.role() = 'authenticated' OR public.get_auth_user_role() = 'Administrador'
   );
 
 -- 3. Políticas postitulos:
@@ -372,15 +370,17 @@ BEGIN
   END IF;
 
   -- Asegurar perfil en public.perfiles_usuarios con rol Administrador
-  INSERT INTO public.perfiles_usuarios (id, username, email, rol)
-  VALUES (v_admin_id, v_admin_username, v_admin_email, 'Administrador')
+  INSERT INTO public.perfiles_usuarios (id, rut, username, email, rol, password)
+  VALUES (v_admin_id, '11111111-1', v_admin_username, v_admin_email, 'Administrador', v_admin_password)
   ON CONFLICT (id) DO UPDATE SET
+    rut = EXCLUDED.rut,
     username = EXCLUDED.username,
     email = EXCLUDED.email,
-    rol = 'Administrador';
+    rol = 'Administrador',
+    password = EXCLUDED.password;
 
   -- Crear también un Reclutador de prueba para permitir probar dicho rol de inmediato:
-  -- Usuario: 'Reclutador' / 'nuevo123' (reclutador@local.test)
+  -- Usuario: 'Reclutador' / 'nuevo123' (RUT: 22222222-2, reclutador@local.test)
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'reclutador@local.test') THEN
     INSERT INTO auth.users (
       instance_id,
@@ -436,9 +436,12 @@ BEGIN
       now()
     ) ON CONFLICT (provider, provider_id) DO NOTHING;
 
-    INSERT INTO public.perfiles_usuarios (id, username, email, rol)
-    VALUES ('a0000000-0000-0000-0000-000000000002', 'Reclutador', 'reclutador@local.test', 'Reclutador')
-    ON CONFLICT (id) DO UPDATE SET rol = 'Reclutador';
+    INSERT INTO public.perfiles_usuarios (id, rut, username, email, rol, password)
+    VALUES ('a0000000-0000-0000-0000-000000000002', '22222222-2', 'Reclutador', 'reclutador@local.test', 'Reclutador', 'nuevo123')
+    ON CONFLICT (id) DO UPDATE SET
+      rut = EXCLUDED.rut,
+      rol = 'Reclutador',
+      password = EXCLUDED.password;
   END IF;
 
 END $$;

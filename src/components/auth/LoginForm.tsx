@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, CreditCard, AlertCircle, ArrowRight } from 'lucide-react';
+import { formatRunInput } from '../../utils/runValidator';
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -9,20 +10,24 @@ interface LoginFormProps {
 
 export const LoginForm: React.FC<LoginFormProps> = ({
   onSuccess,
-  onSwitchToRegister,
 }) => {
   const { login, error, clearError, loading } = useAuth();
-  const [identifier, setIdentifier] = useState('');
+  const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setRut(formatRunInput(e.target.value));
+    if (localError) setLocalError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
     clearError();
 
-    if (!identifier.trim()) {
-      setLocalError('Por favor ingrese su usuario o correo electrónico');
+    if (!rut.trim()) {
+      setLocalError('Por favor ingrese su RUT');
       return;
     }
     if (!password) {
@@ -32,28 +37,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
     try {
       await login({
-        identifier: identifier.trim(),
+        rut: rut.trim(),
         password,
       });
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      // Error manejado en contexto
-    }
-  };
-
-  const handleQuickFill = async (user: string, pass: string) => {
-    setIdentifier(user);
-    setPassword(pass);
-    setLocalError(null);
-    clearError();
-    try {
-      await login({
-        identifier: user,
-        password: pass,
-      });
-      if (onSuccess) onSuccess();
     } catch {
-      // Si falla, los campos quedan llenos para que el usuario pueda revisarlos o reintentar
+      // Error manejado en contexto
     }
   };
 
@@ -86,21 +75,25 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-            Usuario o Correo
+            RUT
           </label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-              <User className="w-4 h-4" />
+              <CreditCard className="w-4 h-4" />
             </span>
             <input
               type="text"
-              value={identifier}
-              onChange={e => setIdentifier(e.target.value)}
-              placeholder="Ej: Admin o tu_correo@dominio.cl"
-              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
+              value={rut}
+              onChange={handleRutChange}
+              maxLength={10}
+              placeholder="Ej: 12345678-9"
+              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
               required
             />
           </div>
+          <p className="mt-1 text-[11px] text-slate-400">
+            Ingrese su RUT sin puntos y con guion (ej: 12345678-9)
+          </p>
         </div>
 
         <div>
@@ -138,42 +131,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           )}
         </button>
       </form>
-
-      {/* Sugerencias de Cuentas Semilla */}
-      <div className="mt-7 pt-5 border-t border-slate-100">
-        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-condensed text-center mb-2.5">
-          Accesos Rápidos de Demostración
-        </p>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleQuickFill('Admin', 'nuevo123')}
-            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer disabled:opacity-50"
-          >
-            <span className="font-bold font-condensed uppercase text-xs">Admin</span>
-            <span className="text-[10px] opacity-75">nuevo123</span>
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleQuickFill('Reclutador', 'nuevo123')}
-            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer disabled:opacity-50"
-          >
-            <span className="font-bold font-condensed uppercase text-xs">Reclutador</span>
-            <span className="text-[10px] opacity-75">nuevo123</span>
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleQuickFill('Candidato', 'nuevo123')}
-            className="btn-republicano-secondary px-2 py-2 text-xs rounded-xl transition-colors flex flex-col items-center cursor-pointer disabled:opacity-50"
-          >
-            <span className="font-bold font-condensed uppercase text-xs">Candidato</span>
-            <span className="text-[10px] opacity-75">nuevo123</span>
-          </button>
-        </div>
-      </div>
     </div>
   );
 };

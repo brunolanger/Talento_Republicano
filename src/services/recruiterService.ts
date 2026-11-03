@@ -3,32 +3,59 @@ import { CompleteCandidateProfile, RecruiterFilters, RecruiterMetrics } from '..
 
 export class RecruiterService {
   /**
+   * Ordena candidatos de forma descendente según años de experiencia (y en caso de empate, por cantidad de postítulos)
+   */
+  static sortCandidatesByExperienceDesc(
+    candidates: CompleteCandidateProfile[]
+  ): CompleteCandidateProfile[] {
+    return [...candidates].sort((a, b) => {
+      const expA = a.totalExperienciaAnos || 0;
+      const expB = b.totalExperienciaAnos || 0;
+      if (expB !== expA) {
+        return expB - expA;
+      }
+      return (b.postitulos?.length || 0) - (a.postitulos?.length || 0);
+    });
+  }
+
+  /**
    * Obtiene todos los candidatos elegibles para reclutamiento (con datos personales o rol Usuario)
    */
   static async getEligibleCandidates(): Promise<CompleteCandidateProfile[]> {
     const all = await AdminService.getAllCandidates();
     // Excluir administradores puros sin datos personales si se desea, o mantener todos los que tienen ficha
-    return all.filter(c => c.datosPersonales !== null);
+    const eligible = all.filter(c => c.datosPersonales !== null);
+    return this.sortCandidatesByExperienceDesc(eligible);
   }
 
   /**
-   * Aplica filtros dinámicos sobre los candidatos
+   * Aplica filtros dinámicos sobre los candidatos y ordena por años de experiencia descendente
    */
   static filterCandidates(
     candidates: CompleteCandidateProfile[],
     filters: RecruiterFilters
   ): CompleteCandidateProfile[] {
-    return candidates.filter(candidate => {
+    const filtered = candidates.filter(candidate => {
       const dp = candidate.datosPersonales;
       if (!dp) return false;
 
-      // 1. Filtro de búsqueda general (RUT o Nombres/Apellidos)
+      // 1. Filtro de búsqueda general (Nombres/Apellidos, Títulos o Cargos, sin RUT)
       if (filters.searchTerm && filters.searchTerm.trim() !== '') {
         const term = filters.searchTerm.toLowerCase().trim();
         const fullName = `${dp.nombres} ${dp.apellido_paterno} ${dp.apellido_materno || ''}`.toLowerCase();
-        const rutMatches = dp.rut.toLowerCase().includes(term);
         const nameMatches = fullName.includes(term);
-        if (!rutMatches && !nameMatches) {
+        const postituloMatches = candidate.postitulos.some(
+          p =>
+            (p.pos_titulo || '').toLowerCase().includes(term) ||
+            (p.pos_institucion || '').toLowerCase().includes(term)
+        );
+        const expMatches = candidate.experiencias.some(
+          e =>
+            (e.exp_cargo || '').toLowerCase().includes(term) ||
+            (e.exp_empresa || '').toLowerCase().includes(term) ||
+            (e.exp_descripcion || '').toLowerCase().includes(term)
+        );
+        if (!nameMatches && !postituloMatches && !expMatches) {
           return false;
         }
       }
@@ -72,6 +99,8 @@ export class RecruiterService {
 
       return true;
     });
+
+    return this.sortCandidatesByExperienceDesc(filtered);
   }
 
   /**

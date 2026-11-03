@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { UserProfile, UserRole, LoginCredentials, RegisterCredentials } from '../types/auth.types';
+import { UserProfile, UserRole, LoginCredentials, RegisterCredentials, ChangePasswordPayload } from '../types/auth.types';
 import { AuthService } from '../services/authService';
 import { mockStore } from '../services/mockDataStore';
 
@@ -9,6 +9,8 @@ interface AuthContextType {
   error: string | null;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<void>;
+  changePassword: (payload: ChangePasswordPayload) => Promise<void>;
+  acceptTerms: () => Promise<void>;
   logout: () => Promise<void>;
   switchDemoRole: (role: UserRole) => void;
   clearError: () => void;
@@ -82,6 +84,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const changePassword = async (payload: ChangePasswordPayload) => {
+    if (!user) {
+      throw new Error('Debe iniciar sesión para cambiar su contraseña');
+    }
+    await AuthService.changePassword(user.id, user.rut, payload);
+  };
+
+  const acceptTerms = async () => {
+    if (!user) {
+      throw new Error('Debe iniciar sesión para aceptar los términos y condiciones');
+    }
+    await AuthService.acceptTerms(user.id, user.rut);
+    setUser(prev => (prev ? { ...prev, acepta: true } : prev));
+  };
+
   const logout = async () => {
     try {
       setLoading(true);
@@ -102,6 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (targetUser) {
       const profile: UserProfile = {
         id: targetUser.id,
+        rut: targetUser.rut,
         username: targetUser.username,
         email: targetUser.email,
         rol: targetUser.rol,
@@ -120,6 +138,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error,
         login,
         register,
+        changePassword,
+        acceptTerms,
         logout,
         switchDemoRole,
         clearError,
