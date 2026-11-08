@@ -44,10 +44,10 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-black font-display tracking-wide uppercase text-white">
-              CONSENTIMIENTO Y CLÁUSULA DE ALMACENAMIENTO TEMPORAL DE DATOS PERSONALES
+              CONSENTIMIENTO EXPRESO Y TÉRMINOS DE TRATAMIENTO Y ALMACENAMIENTO TEMPORAL DE DATOS PERSONALES
             </h3>
             <p className="text-xs text-blue-100 mt-0.5">
-              Para guardar las modificaciones de sus Datos Personales, es requisito leer y aceptar los términos expuestos a continuación.
+              Para guardar las modificaciones de sus Datos Personales y habilitar su ficha curricular, es requisito leer y aceptar expresamente los términos expuestos a continuación.
             </p>
           </div>
         </div>
@@ -74,99 +74,95 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
               1. Objeto y finalidad
             </h4>
             <p className="mb-2">
-              El Repositorio de Talento Republicano, en adelante «Talento», es una plataforma digital destinada al registro voluntario y consulta autorizada de antecedentes profesionales de militantes del Partido Republicano de la Región de La Araucanía.
+              El Repositorio de Talento Republicano, en adelante «Talento», es una plataforma digital destinada al registro voluntario, almacenamiento temporal y consulta autorizada de antecedentes académicos, laborales y profesionales de militantes del Partido Republicano de la Región de La Araucanía.
             </p>
             <p className="mb-2">
-              Su finalidad es facilitar la identificación de capacidades profesionales y eventuales coincidencias con oportunidades laborales.
+              Su finalidad es facilitar la identificación de capacidades técnicas y profesionales dentro de la región y evaluar eventuales coincidencias con oportunidades laborales o de servicio público, tanto en el Gobierno y organismos de la Administración del Estado como en el sector privado o en instancias partidarias.
             </p>
             <p>
-              La plataforma no acredita documentalmente los antecedentes declarados ni garantiza procesos de selección, contratación o nombramiento.
+              La plataforma no acredita ni certifica documentalmente los antecedentes declarados, ni garantiza procesos de selección, contratación o nombramiento.
             </p>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              2. Responsable y administración
+              2. Responsable del tratamiento y administración
             </h4>
             <p className="mb-2">
-              El responsable del tratamiento de datos personales será [DENOMINACIÓN LEGAL EXACTA DEL RESPONSABLE], con domicilio en [DOMICILIO] y correo institucional [CORREO].
+              El responsable del tratamiento de los datos personales es la Directiva Regional de La Araucanía del Partido Republicano de Chile (corporación de derecho público), con domicilio en la ciudad de Temuco, Región de La Araucanía, y correo electrónico institucional <a href="mailto:araucania@partidorepublicanodechile.cl" className="text-republicano-navy font-semibold underline hover:text-[#ad0e24]">araucania@partidorepublicanodechile.cl</a>.
             </p>
             <p>
-              La administración regional ejercerá únicamente las funciones y atribuciones que le sean formalmente conferidas.
+              La administración regional y el equipo técnico encargado ejercerán únicamente las funciones y atribuciones que les sean formalmente conferidas por la Directiva Regional conforme a los Estatutos del Partido.
             </p>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              3. Acceso, cuentas y tipos de usuarios
+              3. Acceso, cuentas, datos precargados y tipos de usuarios
             </h4>
             <p className="mb-2">
-              La participación de los candidatos es voluntaria.
+              La participación de los candidatos en la plataforma es estrictamente voluntaria. Cada cuenta es personal e intransferible, siendo obligación de los usuarios resguardar sus credenciales de acceso y abstenerse de acceder a información de terceros sin autorización.
             </p>
             <p className="mb-2">
-              Cada cuenta será personal e intransferible. Los usuarios deberán resguardar sus credenciales y abstenerse de acceder a información de terceros sin autorización.
-            </p>
-            <p className="mb-2">
-              La plataforma contempla tres perfiles: Candidato, Reclutador y Administrador, cuyos permisos se establecerán conforme a sus funciones autorizadas.
+              La plataforma contempla tres perfiles de usuario: Candidato, Reclutador y Administrador, cuyos permisos de acceso y operación se encuentran restringidos conforme a sus funciones autorizadas.
             </p>
             <p>
-              La existencia de información precargada no constituye aceptación de estos términos ni autorización para participar en búsquedas profesionales.
+              La existencia de información identificatoria básica precargada (como nombre y RUT) tiene como único objeto validar la identidad del titular en su primer acceso y no constituye aceptación de estos términos ni autorización automática para participar en búsquedas profesionales.
             </p>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              4. Responsabilidad y actualización de antecedentes
+              4. Responsabilidad, actualización y temporalidad del almacenamiento
             </h4>
             <p className="mb-2">
-              Cada candidato podrá consultar, completar y actualizar su ficha personal y curricular mediante las funciones disponibles.
+              Cada candidato podrá consultar, completar y actualizar de forma privada su ficha personal, certificaciones académicas y trayectoria laboral mediante las funciones disponibles en el sistema, siendo exclusivamente responsable de proporcionar información veraz, exacta y actualizada según su conocimiento.
             </p>
             <p className="mb-2">
-              Será responsable de proporcionar información veraz y actualizada según su conocimiento.
+              Talento no verifica documentalmente los títulos, postítulos, estudios o experiencias declaradas, y las coincidencias arrojadas por el sistema no constituyen acreditación de requisitos legales ni garantía de una oportunidad laboral.
             </p>
             <p className="mb-2">
-              Talento no verifica documentalmente los títulos, estudios o experiencias declaradas. Las coincidencias profesionales no constituyen acreditación de requisitos ni garantía de una oportunidad laboral.
+              Los antecedentes inexactos, desactualizados o cuya vigencia resulte dudosa podrán ser objeto de revisión, rectificación o restricción cuando corresponda legalmente.
             </p>
             <p>
-              Los antecedentes incorrectos, desactualizados o cuya vigencia resulte dudosa podrán ser objeto de revisión, rectificación o restricción cuando corresponda legalmente.
+              Los datos curriculares se almacenarán temporalmente por un plazo de veinticuatro (24) meses contados desde su ingreso o desde la última actualización realizada por el titular, salvo que éste solicite anticipadamente su baja o revoque su autorización.
             </p>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              5. Participación en búsquedas profesionales
+              5. Tratamiento de datos sensibles, búsquedas profesionales y comunicación a terceros
             </h4>
             <p className="mb-2">
-              La incorporación de información profesional y su utilización en búsquedas se sujetarán a las autorizaciones o fundamentos jurídicos aplicables.
+              El candidato declara conocer que su incorporación a esta plataforma implica el tratamiento de datos vinculados a su afiliación o militancia política (dato personal de carácter sensible). La incorporación de información profesional y su utilización en búsquedas se sujetarán a las autorizaciones expresas otorgadas por el titular mediante las casillas de verificación habilitadas en la plataforma:
             </p>
-            <p className="mb-2">
-              El consentimiento para conservar una ficha profesional no implica automáticamente autorización para incluirla en resultados de reclutamiento.
-            </p>
-            <p>
-              La comunicación de antecedentes a destinatarios externos requerirá un fundamento jurídico propio y, cuando corresponda, consentimiento específico.
-            </p>
+            <ul className="list-disc pl-6 space-y-2 mb-2">
+              <li>
+                El consentimiento para registrar y mantener una ficha profesional permite al candidato gestionar sus antecedentes, pero requiere su autorización específica para ser incluido en los motores de búsqueda y coincidencias revisadas por los usuarios internos autorizados (Reclutadores y Administradores).
+              </li>
+              <li>
+                Asimismo, mediante su autorización expresa, el candidato faculta a la Directiva Regional de La Araucanía para comunicar, compartir o proponer su ficha curricular y datos de contacto a autoridades de Gobierno, ministerios, subsecretarías, delegaciones presidenciales, gobiernos regionales, municipalidades u otras entidades públicas o privadas cuando su perfil coincida con requerimientos para proveer cargos o funciones.
+              </li>
+            </ul>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              6. Facultades y obligaciones de reclutadores y administradores
+              6. Facultades y obligaciones de Reclutadores y Administradores
             </h4>
             <p className="mb-2">
-              Los usuarios Reclutador y Administrador podrán acceder únicamente a los antecedentes necesarios para cumplir sus funciones autorizadas.
-            </p>
-            <p className="mb-2">
-              Deberán mantener la confidencialidad de los datos y abstenerse de:
+              Los usuarios con perfil Reclutador y Administrador podrán acceder únicamente a los antecedentes estrictamente necesarios para cumplir sus funciones institucionales autorizadas. Deberán mantener estricta reserva y confidencialidad sobre los datos a los que accedan y abstenerse de:
             </p>
             <ul className="list-disc pl-6 space-y-1.5 mb-2">
-              <li>Compartir credenciales.</li>
-              <li>Consultar información para fines personales.</li>
-              <li>Divulgar antecedentes sin autorización.</li>
-              <li>Extraer masivamente información o crear bases paralelas.</li>
-              <li>Utilizar los registros para finalidades distintas de las informadas.</li>
-              <li>Comunicar antecedentes a terceros sin fundamento suficiente.</li>
+              <li>Compartir sus credenciales de acceso.</li>
+              <li>Consultar o utilizar información para fines personales o ajenos a la plataforma.</li>
+              <li>Divulgar antecedentes sin autorización expresa.</li>
+              <li>Extraer masivamente información o crear bases de datos paralelas.</li>
+              <li>Utilizar los registros para finalidades distintas de las informadas y aprobadas.</li>
+              <li>Comunicar antecedentes a terceros sin contar con la autorización correspondiente del titular.</li>
             </ul>
             <p>
-              El acceso al módulo Reclutamiento no constituye autorización para compartir datos.
+              El mero acceso al módulo de Reclutamiento no constituye autorización para divulgar ni transferir datos personales fuera de los cauces institucionales.
             </p>
           </div>
 
@@ -175,31 +171,31 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
               7. Seguridad y suspensión de acceso
             </h4>
             <p className="mb-2">
-              El responsable podrá restringir o suspender el acceso a cuentas cuando existan antecedentes fundados de utilización indebida, riesgos de seguridad o incumplimientos de estas condiciones.
+              La Directiva Regional de La Araucanía implementará las medidas técnicas y organizativas necesarias para resguardar la seguridad, integridad y confidencialidad de los datos, en conformidad con la Ley N.º 19.628 y la Ley N.º 21.719 sobre Protección de Datos Personales.
             </p>
             <p className="mb-2">
-              Las medidas deberán limitarse a lo necesario para proteger la plataforma y los antecedentes personales, sin impedir el ejercicio de los derechos legales del titular.
+              El responsable podrá restringir o suspender preventivamente el acceso a cuentas cuando existan antecedentes fundados de utilización indebida, riesgos de seguridad o incumplimiento de estas condiciones, limitando dichas medidas a lo estrictamente necesario para proteger la plataforma y los antecedentes personales, sin impedir el ejercicio de los derechos legales del titular.
             </p>
             <p>
-              Los usuarios deberán informar oportunamente los accesos indebidos o incidentes que detecten mediante los canales institucionales disponibles.
+              Los usuarios deberán informar oportunamente cualquier acceso indebido o incidente de seguridad que detecten escribiendo a <a href="mailto:araucania@partidorepublicanodechile.cl" className="text-republicano-navy font-semibold underline hover:text-[#ad0e24]">araucania@partidorepublicanodechile.cl</a>.
             </p>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              8. Derechos del candidato
+              8. Derechos del titular de los datos (Candidato)
             </h4>
             <p className="mb-2">
-              Cada candidato podrá acceder a su ficha personal y curricular para consultar y actualizar los antecedentes registrados.
+              Cada candidato podrá acceder en todo momento a su ficha personal y curricular para consultar, modificar y actualizar los antecedentes registrados.
             </p>
             <p className="mb-2">
-              Asimismo, podrá solicitar información sobre el origen, finalidad y destinatarios de sus datos personales, y requerir su rectificación, cancelación o bloqueo cuando legalmente corresponda.
+              Asimismo, en conformidad con la Ley N.º 19.628 y las disposiciones de la Ley N.º 21.719, el titular podrá ejercer gratuitamente sus derechos de acceso, rectificación, supresión (cancelación), oposición, bloqueo y portabilidad de sus datos personales, así como solicitar información sobre el origen, finalidad y destinatarios de los mismos.
             </p>
             <p className="mb-2">
-              Estas solicitudes deberán dirigirse a [CORREO INSTITUCIONAL].
+              Estas solicitudes deberán dirigirse al correo electrónico institucional <a href="mailto:araucania@partidorepublicanodechile.cl" className="text-republicano-navy font-semibold underline hover:text-[#ad0e24]">araucania@partidorepublicanodechile.cl</a>.
             </p>
             <p>
-              El ejercicio de estos derechos se regirá por la Ley N.º 19.628 y demás normativa aplicable, sin que puedan ser renunciados mediante estas condiciones.
+              Estos derechos legales son irrenunciables y no pueden ser limitados mediante estas condiciones.
             </p>
           </div>
 
@@ -208,28 +204,25 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
               9. Solicitud de baja y retiro de autorizaciones
             </h4>
             <p className="mb-2">
-              El candidato podrá solicitar su baja del Repositorio de Talento Republicano y revocar las autorizaciones otorgadas, conforme a la normativa vigente, escribiendo a [CORREO INSTITUCIONAL].
+              El candidato podrá solicitar en cualquier momento su baja definitiva del Repositorio de Talento Republicano y revocar las autorizaciones otorgadas, sin efecto retroactivo, escribiendo al correo electrónico <a href="mailto:araucania@partidorepublicanodechile.cl" className="text-republicano-navy font-semibold underline hover:text-[#ad0e24]">araucania@partidorepublicanodechile.cl</a>.
             </p>
             <p className="mb-2">
-              Recibida la solicitud, el responsable verificará razonablemente la identidad del solicitante y tramitará la eliminación, restricción o conservación de los antecedentes según el fundamento jurídico correspondiente.
+              Recibida la solicitud, la Directiva Regional verificará razonablemente la identidad del solicitante y tramitará la eliminación, supresión o bloqueo de los antecedentes conforme a la normativa vigente.
             </p>
             <p>
-              La baja del Repositorio de Talento Republicano no implica desafiliación del Partido Republicano.
+              La solicitud de baja del Repositorio de Talento Republicano es de carácter estrictamente administrativo respecto de esta plataforma y no implica, bajo ninguna circunstancia, la renuncia o desafiliación al Partido Republicano de Chile.
             </p>
           </div>
 
           <div>
             <h4 className="font-bold text-republicano-navy text-base mb-2">
-              10. Consultas y reclamos
+              10. Consultas, reclamos y procesos de selección externos
             </h4>
             <p className="mb-2">
-              Las consultas relacionadas con el acceso, funcionamiento, tratamiento de datos personales o eventuales usos indebidos deberán dirigirse a [CORREO INSTITUCIONAL].
-            </p>
-            <p className="mb-2">
-              El responsable tramitará las solicitudes conforme a su naturaleza y a la normativa aplicable.
+              Las consultas o reclamos relacionados con el acceso, funcionamiento, tratamiento de datos personales o eventuales usos indebidos deberán dirigirse al correo electrónico <a href="mailto:araucania@partidorepublicanodechile.cl" className="text-republicano-navy font-semibold underline hover:text-[#ad0e24]">araucania@partidorepublicanodechile.cl</a>. La Directiva Regional tramitará las solicitudes conforme a su naturaleza y dentro de los plazos legales.
             </p>
             <p>
-              Cuando una oportunidad laboral sea gestionada por una entidad externa, la responsabilidad por su respectivo procedimiento de selección corresponderá a quien lo realice, sin perjuicio de las obligaciones legales propias del responsable de Talento.
+              Cuando una oportunidad laboral o evaluación de antecedentes sea gestionada posteriormente por una repartición pública, ministerio, servicio o entidad externa, la responsabilidad por dicho procedimiento de selección y por el tratamiento posterior de los datos recabados corresponderá exclusivamente a la entidad que lo realice, sin perjuicio de las obligaciones legales propias del responsable de Talento.
             </p>
           </div>
 
@@ -238,17 +231,17 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
               11. Aceptación, modificaciones y vigencia
             </h4>
             <p className="mb-2">
-              El acceso a las funciones de Talento requerirá la aceptación expresa de estos Términos y Condiciones.
+              El acceso y uso de las funcionalidades de Talento requerirá la aceptación expresa de estos Términos y Condiciones mediante el marcado de la casilla correspondiente, quedando registro digital de la versión, fecha y usuario que otorga su conformidad.
             </p>
             <p className="mb-2">
-              Su aceptación no sustituye las autorizaciones específicas necesarias para determinados tratamientos de datos personales.
+              Su aceptación general no sustituye las autorizaciones específicas requeridas en la plataforma para el almacenamiento curricular y la participación en búsquedas de reclutamiento.
             </p>
             <p className="mb-3">
-              Los cambios relevantes serán informados a los usuarios. Cuando se incorporen nuevas finalidades o se modifique el alcance de las autorizaciones, se solicitará una nueva manifestación de voluntad cuando legalmente corresponda.
+              Cualquier modificación relevante a estos términos será informada oportunamente a los usuarios a través de la plataforma o de sus correos registrados. Cuando se incorporen nuevas finalidades o se modifique el alcance de las autorizaciones, se solicitará una nueva manifestación expresa de voluntad cuando legalmente corresponda.
             </p>
             <div className="pt-3 border-t border-slate-200 text-xs font-semibold text-slate-600 space-y-1">
-              <p>Versión: [NÚMERO]</p>
-              <p>Fecha de vigencia: [FECHA]</p>
+              <p>Versión: 2.0</p>
+              <p>Fecha de vigencia: Noviembre 2026</p>
             </div>
           </div>
         </div>
@@ -273,7 +266,7 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
                 Acepto Términos y Condiciones
               </span>
               <p className="text-xs text-slate-600 mt-0.5">
-                He leído y acepto el Consentimiento y Cláusula de Almacenamiento Temporal de Datos Personales.
+                He leído y acepto el Consentimiento Expreso y Términos de Tratamiento y Almacenamiento Temporal de Datos Personales.
               </p>
             </div>
           </button>
