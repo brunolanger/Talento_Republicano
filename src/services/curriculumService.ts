@@ -204,12 +204,13 @@ export class CurriculumService {
 
   /**
    * Actualiza la autorización expresa del candidato para búsquedas profesionales
-   * Modifica los campos `autorizo` y `he_leido` en `datos_personales`
+   * y la Declaración de veracidad (`he_leido`).
    */
   static async updateSearchAuthorization(
     userId: string,
     rut: string,
-    autorizo: boolean
+    autorizo: boolean,
+    veracidad: boolean = true
   ): Promise<DatosPersonales> {
     if (!rut) throw new Error('El RUN es obligatorio');
     const standardRut = formatRunInput(rut.trim()).toUpperCase();
@@ -221,7 +222,7 @@ export class CurriculumService {
           .from('datos_personales')
           .update({
             autorizo,
-            he_leido: true,
+            he_leido: veracidad,
             updated_at: new Date().toISOString(),
           })
           .ilike('rut', standardRut)
@@ -250,7 +251,7 @@ export class CurriculumService {
       all[existingIndex] = {
         ...all[existingIndex],
         autorizo,
-        he_leido: true,
+        he_leido: veracidad,
         updated_at: new Date().toISOString(),
       };
       mockStore.saveDatosPersonales(all);

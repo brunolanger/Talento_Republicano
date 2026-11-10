@@ -101,16 +101,16 @@ export const CandidatePortal: React.FC = () => {
     setExperiencias(updated);
   };
 
-  const handleSaveSearchConsent = async (autorizo: boolean) => {
+  const handleSaveSearchConsent = async (autorizo: boolean, veracidad: boolean) => {
     if (!effectiveRut || !user) return;
     try {
       setSavingConsent(true);
-      const updated = await CurriculumService.updateSearchAuthorization(user.id, effectiveRut, autorizo);
+      const updated = await CurriculumService.updateSearchAuthorization(user.id, effectiveRut, autorizo, veracidad);
       setDatosPersonales(prev => (prev ? { ...prev, autorizo: updated.autorizo, he_leido: updated.he_leido } : updated));
       setConsentFeedback({
-        type: autorizo ? 'success' : 'info',
-        message: autorizo
-          ? '¡Ficha finalizada con éxito! Su perfil ha sido autorizado y será visible en el módulo de reclutamiento.'
+        type: (autorizo && veracidad) ? 'success' : 'info',
+        message: (autorizo && veracidad)
+          ? '¡Ficha finalizada con éxito! Declaración de veracidad confirmada y perfil autorizado para el módulo de reclutamiento.'
           : 'Ficha finalizada. Sus antecedentes se mantendrán de forma privada y no se visualizarán en el módulo de reclutamiento.',
       });
     } finally {
@@ -339,11 +339,12 @@ export const CandidatePortal: React.FC = () => {
         )}
       </div>
 
-      {/* Modal de Autorización para Búsquedas Profesionales */}
+      {/* Modal de Declaración de Veracidad y Autorización para Búsquedas */}
       <SearchConsentModal
         isOpen={isSearchConsentOpen}
         onClose={() => setIsSearchConsentOpen(false)}
         initialAutorizo={Boolean(datosPersonales?.autorizo)}
+        initialVeracidad={Boolean(datosPersonales?.he_leido)}
         isFirstTime={!datosPersonales?.he_leido}
         onSaveConsent={handleSaveSearchConsent}
         isSaving={savingConsent}
