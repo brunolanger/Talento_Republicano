@@ -82,6 +82,10 @@ export const SearchConsentModal: React.FC<SearchConsentModalProps> = ({
           <p className="font-medium text-slate-800">
             Autorizo expresamente que los antecedentes personales y profesionales de mi ficha sean incluidos y considerados en búsquedas, filtros y coincidencias realizadas por los usuarios internos autorizados (Reclutadores y Administradores) del Repositorio de Talento Republicano, conforme a las finalidades informadas.
           </p>
+
+          <p className="font-medium text-slate-800 border-t border-slate-200/80 pt-3">
+            Autorizo expresamente para que, en caso de existir coincidencia con mi perfil, mis antecedentes curriculares y de contacto (incluida mi vinculación con esta plataforma) puedan ser comunicados, compartidos o propuestos a autoridades de Gobierno, ministerios, subsecretarías, delegaciones presidenciales, gobiernos regionales, municipalidades u otras entidades públicas o privadas que requieran proveer cargos o funciones. Comprendo que una coincidencia o remisión de antecedentes no implica selección ni garantiza una oportunidad laboral o nombramiento.
+          </p>
         </div>
 
         {/* Advertencia de no consentir */}
