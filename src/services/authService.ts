@@ -3,6 +3,7 @@ import { UserProfile, UserRole, LoginCredentials, RegisterCredentials, ChangePas
 import { mockStore, StoredUser } from './mockDataStore';
 import { formatRunInput, validateRun } from '../utils/runValidator';
 import { normalizeRole } from '../utils/roleUtils';
+import { isProtectedUser } from '../utils/userSecurity';
 
 export class AuthService {
   /**
@@ -458,5 +459,121 @@ export class AuthService {
     });
     mockStore.saveUsers(updatedLocalUsers);
   }
-}
+/**
+   * Procesa la solicitud de baja definitiva del usuario:
+   * 1. Valida la contraseña actual ingresada.
+   * 2. Verifica que no sea el usuario protegido ('blanger').
+   * 3. Elimina definitivamente todos los registros asociados al RUT en Supabase:
+   *    - postitulos
+   *    - experiencia_laboral
+   *    - datos_personales
+   *    - perfiles_usuarios
+   * 4. Sincroniza almacenamiento local y limpia la sesión.
+   */
+  static async deleteMyAccount(
+    userId: string,
+    rut: string | undefined,
+    passwordConfirm: string
+  ): Promise<void> {
+    if (!passwordConfirm || !passwordConfirm.trim()) {
+      throw new Error('Debe ingresar su contraseña actual para confirmar la baja definitiva');
+    }
 
+    const normalizedRut = rut ? this.normalizeRut(rut) : '';
+    const client = getSupabaseClient();
+
+    if (isSupabaseConfigured && client) {
+      let profile: any = null;
+
+      if (userId) {
+        const { data } = await client
+          .from('perfiles_usuarios')
+          .select('id, rut, username, email, password')
+          .eq('id', userId)
+          .maybeSingle();
+        profile = data;
+      }
+
+      if (!profile && normalizedRut) {
+        const { data } = await client
+          .from('perfiles_usuarios')
+          .select('id, rut, username, email, password')
+          .ilike('rut', normalizedRut)
+          .maybeSingle();
+        profile = data;
+      }
+
+      if (!profile) {
+        throw new Error('No se encontró el registro del usuario');
+      }
+
+      if (isProtectedUser({ username: profile.username, user_email: profile.email, rut: profile.rut })) {
+        throw new Error("El usuario 'blanger' está protegido por el sistema y no puede ser eliminado.");
+      }
+
+      const storedPassword = (profile.password ?? 'nuevo123').trim();
+      const inputCurrent = passwordConfirm.trim();
+      const isCurrentValid =
+        storedPassword === passwordConfirm ||
+        storedPassword === inputCurrent ||
+        (storedPassword.length > 0 && storedPassword.toUpperCase() === inputCurrent.toUpperCase());
+
+      if (!isCurrentValid) {
+        throw new Error('La contraseña actual ingresada no es correcta');
+      }
+
+      // Eliminar registros asociados al RUT y user_id en Supabase
+      const targetRut = profile.rut || normalizedRut;
+      if (targetRut) {
+        await client.from('postitulos').delete().ilike('rut', targetRut);
+        await client.from('experiencia_laboral').delete().ilike('rut', targetRut);
+        await client.from('datos_personales').delete().ilike('rut', targetRut);
+      }
+
+      if (profile.id) {
+        await client.from('datos_personales').delete().eq('user_id', profile.id);
+        const { error: deleteUserErr } = await client
+          .from('perfiles_usuarios')
+          .delete()
+          .eq('id', profile.id);
+
+        if (deleteUserErr) {
+          throw new Error(deleteUserErr.message || 'Error al eliminar el usuario en la base de datos');
+        }
+      }
+    } else {
+      // Validar en mockStore
+      const users = mockStore.getUsers();
+      const user = users.find(u => u.id === userId || (normalizedRut && (u.rut || '').toUpperCase() === normalizedRut));
+      if (!user) {
+        throw new Error('No se encontró el usuario');
+      }
+      if (isProtectedUser({ username: user.username, email: user.email, rut: user.rut })) {
+        throw new Error("El usuario 'blanger' está protegido por el sistema y no puede ser eliminado.");
+      }
+      if (user.passwordHash !== passwordConfirm.trim()) {
+        throw new Error('La contraseña actual ingresada no es correcta');
+      }
+    }
+
+    // Limpieza de almacenamiento local
+    const currentUsers = mockStore.getUsers();
+    mockStore.saveUsers(
+      currentUsers.filter(u => u.id !== userId && (!normalizedRut || (u.rut || '').toUpperCase() !== normalizedRut))
+    );
+
+    if (normalizedRut) {
+      mockStore.saveDatosPersonales(
+        mockStore.getDatosPersonales().filter(d => d.user_id !== userId && (d.rut || '').toUpperCase() !== normalizedRut)
+      );
+      mockStore.savePostitulos(
+        mockStore.getPostitulos().filter(p => (p.rut || '').toUpperCase() !== normalizedRut)
+      );
+      mockStore.saveExperiencias(
+        mockStore.getExperiencias().filter(e => (e.rut || '').toUpperCase() !== normalizedRut)
+      );
+    }
+
+    mockStore.setCurrentSessionUser(null);
+  }
+}

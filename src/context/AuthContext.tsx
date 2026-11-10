@@ -11,6 +11,7 @@ interface AuthContextType {
   register: (credentials: RegisterCredentials) => Promise<void>;
   changePassword: (payload: ChangePasswordPayload) => Promise<void>;
   acceptTerms: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   logout: () => Promise<void>;
   switchDemoRole: (role: UserRole) => void;
   clearError: () => void;
@@ -99,6 +100,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(prev => (prev ? { ...prev, acepta: true } : prev));
   };
 
+  const deleteAccount = async (password: string) => {
+    if (!user) {
+      throw new Error('Debe iniciar sesión para solicitar la baja definitiva');
+    }
+    await AuthService.deleteMyAccount(user.id, user.rut, password);
+    setUser(null);
+    setError(null);
+  };
+
   const logout = async () => {
     try {
       setLoading(true);
@@ -140,6 +150,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         changePassword,
         acceptTerms,
+        deleteAccount,
         logout,
         switchDemoRole,
         clearError,

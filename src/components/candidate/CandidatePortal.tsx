@@ -6,12 +6,15 @@ import { PersonalDataForm } from './PersonalDataForm';
 import { PostitulosSection } from './PostitulosSection';
 import { ExperienciasSection } from './ExperienciasSection';
 import { LoadingSpinner } from '../common/LoadingSpinner';
-import { CheckCircle2, User, GraduationCap, Briefcase, Shield, ShieldCheck, EyeOff, Sparkles } from 'lucide-react';
+import { CheckCircle2, User, GraduationCap, Briefcase, Shield, ShieldCheck, EyeOff, Sparkles, Trash2 } from 'lucide-react';
 import { SearchConsentModal } from './SearchConsentModal';
+import { DeleteAccountModal } from './DeleteAccountModal';
 import { Alert } from '../common/Alert';
 
 export const CandidatePortal: React.FC = () => {
-  const { user } = useAuth();
+  const { user, deleteAccount } = useAuth();
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState<boolean>(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
   const [datosPersonales, setDatosPersonales] = useState<DatosPersonales | null>(null);
   const [postitulos, setPostitulos] = useState<Postitulo[]>([]);
   const [experiencias, setExperiencias] = useState<ExperienciaLaboral[]>([]);
@@ -101,6 +104,15 @@ export const CandidatePortal: React.FC = () => {
     setExperiencias(updated);
   };
 
+  const handleConfirmDeleteAccount = async (password: string) => {
+    setIsDeletingAccount(true);
+    try {
+      await deleteAccount(password);
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
+
   const handleSaveSearchConsent = async (autorizo: boolean, veracidad: boolean) => {
     if (!effectiveRut || !user) return;
     try {
@@ -157,6 +169,19 @@ export const CandidatePortal: React.FC = () => {
             <p className="text-blue-100 text-sm mt-2 max-w-xl font-normal leading-relaxed">
               Aquí puedes consultar y actualizar de forma privada únicamente tus antecedentes personales, certificaciones académicas y trayectoria laboral.
             </p>
+          </div>
+
+          {/* Botón Solicitud de Baja Definitiva: Eliminar mi Cuenta (en color rojo institucional) */}
+          <div className="flex items-center justify-center shrink-0 self-center my-2 md:my-0">
+            <button
+              type="button"
+              onClick={() => setIsDeleteAccountOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#ad0e24] hover:bg-[#8f0b1d] border-2 border-red-400/40 text-white text-xs sm:text-sm font-bold font-condensed uppercase tracking-wider shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all cursor-pointer group"
+              title="Solicitar la baja definitiva y eliminación de todos los registros de la cuenta"
+            >
+              <Trash2 className="w-4 h-4 text-white group-hover:rotate-12 transition-transform" />
+              <span>Eliminar mi Cuenta</span>
+            </button>
           </div>
 
           {/* Tarjetas de Resumen de Progreso */}
@@ -338,6 +363,15 @@ export const CandidatePortal: React.FC = () => {
           />
         )}
       </div>
+
+      {/* Modal de Solicitud de Baja Definitiva */}
+      <DeleteAccountModal
+        isOpen={isDeleteAccountOpen}
+        onClose={() => setIsDeleteAccountOpen(false)}
+        rut={effectiveRut}
+        onConfirmDelete={handleConfirmDeleteAccount}
+        isDeleting={isDeletingAccount}
+      />
 
       {/* Modal de Declaración de Veracidad y Autorización para Búsquedas */}
       <SearchConsentModal
