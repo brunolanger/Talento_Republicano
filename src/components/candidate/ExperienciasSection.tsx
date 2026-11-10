@@ -15,7 +15,10 @@ import {
   Building, 
   Users, 
   Clock,
-  AlertCircle 
+  AlertCircle,
+  ShieldCheck,
+  CheckCircle2,
+  EyeOff
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
@@ -28,6 +31,9 @@ interface ExperienciasSectionProps {
   onSaveExperiencia: (item: Partial<ExperienciaLaboral>) => Promise<void>;
   onDeleteExperiencia: (id: string) => Promise<void>;
   isLoading: boolean;
+  onOpenFinalizarFicha?: () => void;
+  isFichaFinalizada?: boolean;
+  autorizoBusqueda?: boolean;
 }
 
 export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
@@ -36,6 +42,9 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
   onSaveExperiencia,
   onDeleteExperiencia,
   isLoading,
+  onOpenFinalizarFicha,
+  isFichaFinalizada = false,
+  autorizoBusqueda = false,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Partial<ExperienciaLaboral> | null>(null);
@@ -252,6 +261,52 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* BLOQUE DE CIERRE: FINALIZAR FICHA PROFESIONAL */}
+      {onOpenFinalizarFicha && (
+        <div className="bg-white border-2 border-dashed border-[#2b456d]/30 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xs mt-6">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#2b456d] text-[11px] font-bold font-condensed uppercase tracking-wider border border-blue-100">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#2b456d]" />
+              <span>Paso Final: Autorización y Cierre</span>
+            </div>
+            <h3 className="text-base sm:text-lg font-bold text-republicano-navy">
+              {isFichaFinalizada
+                ? 'Estado de Autorización de la Ficha Profesional'
+                : 'Finalizar Ficha Profesional del Candidato'}
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {isFichaFinalizada ? (
+                autorizoBusqueda ? (
+                  <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                    Su ficha está finalizada y autorizada para búsquedas y coincidencias del equipo de reclutamiento.
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-slate-600">
+                    <EyeOff className="w-4 h-4 shrink-0 text-slate-500" />
+                    Su ficha está finalizada de forma privada. De no consentir, no se visualizará en el módulo de reclutamiento.
+                  </span>
+                )
+              ) : (
+                'Al finalizar por primera vez su ficha profesional, podrá autorizar el uso de sus antecedentes para búsquedas profesionales. De no consentir, no se visualizará en el módulo de reclutamiento.'
+              )}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenFinalizarFicha}
+            className="btn-republicano-primary inline-flex items-center gap-2 px-6 py-3 font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0"
+            style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
+          >
+            <CheckCircle2 className="w-4 h-4 text-white" />
+            <span className="text-white">
+              {isFichaFinalizada ? 'Modificar Autorización' : 'Finalizar Ficha Profesional'}
+            </span>
+          </button>
         </div>
       )}
 

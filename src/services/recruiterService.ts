@@ -1,7 +1,15 @@
 import { AdminService } from './adminService';
 import { CompleteCandidateProfile, RecruiterFilters, RecruiterMetrics } from '../types/curriculum.types';
+import { isCandidateEligibleForRecruitment } from '../utils/recruitmentEligibility';
 
 export class RecruiterService {
+  /**
+   * Evalúa si un candidato es elegible para participar en el módulo de reclutamiento
+   */
+  static isEligible(candidate: CompleteCandidateProfile | null | undefined): boolean {
+    return isCandidateEligibleForRecruitment(candidate);
+  }
+
   /**
    * Ordena candidatos de forma descendente según años de experiencia (y en caso de empate, por cantidad de postítulos)
    */
@@ -19,12 +27,14 @@ export class RecruiterService {
   }
 
   /**
-   * Obtiene todos los candidatos elegibles para reclutamiento (con datos personales o rol Usuario)
+   * Obtiene todos los candidatos elegibles para reclutamiento:
+   * Requiere contar con ficha de datos personales y haber otorgado expresamente
+   * la autorización para búsquedas profesionales (`datosPersonales.autorizo === true`).
+   * De no consentir, no se visualizará en el módulo de reclutamiento.
    */
   static async getEligibleCandidates(): Promise<CompleteCandidateProfile[]> {
     const all = await AdminService.getAllCandidates();
-    // Excluir administradores puros sin datos personales si se desea, o mantener todos los que tienen ficha
-    const eligible = all.filter(c => c.datosPersonales !== null);
+    const eligible = all.filter(c => isCandidateEligibleForRecruitment(c));
     return this.sortCandidatesByExperienceDesc(eligible);
   }
 

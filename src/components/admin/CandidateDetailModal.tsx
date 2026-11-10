@@ -60,6 +60,11 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                 <Badge variant={candidate.rol === 'Administrador' ? 'red' : candidate.rol === 'Reclutador' ? 'amber' : 'blue'}>
                   {candidate.rol}
                 </Badge>
+                {dp?.autorizo ? (
+                  <Badge variant="green">✓ Autorizado Búsqueda</Badge>
+                ) : (
+                  <Badge variant="gray">No Autorizado Búsqueda</Badge>
+                )}
               </div>
               <p className="text-xs text-republicano-gray flex items-center gap-3 mt-1 font-medium">
                 {!hideRut && (

@@ -371,14 +371,25 @@ export const AdminView: React.FC = () => {
                         <div className="text-[11px] text-slate-400 truncate" title={c.user_email}>{c.user_email}</div>
                       </td>
 
-                      {/* Rol */}
+                      {/* Rol y Autorización de Búsqueda */}
                       <td className="px-2.5 py-3 whitespace-nowrap">
-                        <Badge
-                          variant={c.rol === 'Administrador' ? 'red' : c.rol === 'Reclutador' ? 'amber' : 'blue'}
-                          size="sm"
-                        >
-                          {c.rol}
-                        </Badge>
+                        <div className="flex flex-col gap-1 items-start">
+                          <Badge
+                            variant={c.rol === 'Administrador' ? 'red' : c.rol === 'Reclutador' ? 'amber' : 'blue'}
+                            size="sm"
+                          >
+                            {c.rol}
+                          </Badge>
+                          {dp?.autorizo ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200" title="Autorizado para búsquedas profesionales en Reclutamiento">
+                              ✓ Búsqueda
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200" title="No autorizado para búsquedas (no visible en reclutamiento)">
+                              No autorizada
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* RUN */}

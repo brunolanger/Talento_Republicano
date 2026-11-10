@@ -127,8 +127,8 @@ export class CurriculumService {
       ...(datos.password ? { password: datos.password } : {}),
       numero_cel: (datos.numero_cel || '').trim(),
       fono_fijo: (datos.fono_fijo || '').trim(),
-      autorizo: datos.autorizo ?? true,
-      he_leido: datos.he_leido ?? true,
+      autorizo: typeof datos.autorizo === 'boolean' ? datos.autorizo : (datos.autorizo ?? false),
+      he_leido: typeof datos.he_leido === 'boolean' ? datos.he_leido : (datos.he_leido ?? false),
       updated_at: new Date().toISOString(),
     };
 
@@ -200,6 +200,64 @@ export class CurriculumService {
 
     mockStore.saveDatosPersonales(all);
     return recordToSave;
+  }
+
+  /**
+   * Actualiza la autorización expresa del candidato para búsquedas profesionales
+   * Modifica los campos `autorizo` y `he_leido` en `datos_personales`
+   */
+  static async updateSearchAuthorization(
+    userId: string,
+    rut: string,
+    autorizo: boolean
+  ): Promise<DatosPersonales> {
+    if (!rut) throw new Error('El RUN es obligatorio');
+    const standardRut = formatRunInput(rut.trim()).toUpperCase();
+    const client = getSupabaseClient();
+
+    if (isSupabaseConfigured && client) {
+      try {
+        const { data, error } = await client
+          .from('datos_personales')
+          .update({
+            autorizo,
+            he_leido: true,
+            updated_at: new Date().toISOString(),
+          })
+          .ilike('rut', standardRut)
+          .select()
+          .single();
+
+        if (error) {
+          throw new Error(error.message || 'Error al actualizar autorización en base de datos');
+        }
+        return data;
+      } catch (err: any) {
+        if (err.message && !err.message.includes('fetch')) {
+          throw err;
+        }
+        console.warn('Fallback a almacenamiento local para actualización de autorización:', err);
+      }
+    }
+
+    // Almacenamiento local (mock)
+    const all = mockStore.getDatosPersonales();
+    const existingIndex = all.findIndex(
+      d => d.rut.toUpperCase() === standardRut || (userId && d.user_id === userId)
+    );
+
+    if (existingIndex >= 0) {
+      all[existingIndex] = {
+        ...all[existingIndex],
+        autorizo,
+        he_leido: true,
+        updated_at: new Date().toISOString(),
+      };
+      mockStore.saveDatosPersonales(all);
+      return all[existingIndex];
+    }
+
+    throw new Error('No se encontró el registro de datos personales para este usuario');
   }
 
   // --------------------------------------------------------------------------
