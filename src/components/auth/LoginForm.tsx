@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, CreditCard, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, CreditCard, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { formatRunInput } from '../../utils/runValidator';
 
 interface LoginFormProps {
@@ -14,6 +14,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const { login, error, clearError, loading } = useAuth();
   const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,13 +106,27 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               <Lock className="w-4 h-4" />
             </span>
             <input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
+              className="w-full pl-10 pr-10 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
               required
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(prev => !prev)}
+              tabIndex={-1}
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+              title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+            >
+              {showPassword ? (
+                <EyeOff className="w-4 h-4" />
+              ) : (
+                <Eye className="w-4 h-4" />
+              )}
+            </button>
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, Mail, User, CreditCard, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, Mail, User, CreditCard, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { formatRunInput, validateRun } from '../../utils/runValidator';
 
 interface RegisterFormProps {
@@ -18,6 +18,8 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,13 +160,23 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
               <Lock className="w-4 h-4" />
             </span>
             <input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Mínimo 6 caracteres"
-              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
+              className="w-full pl-10 pr-10 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
               required
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(prev => !prev)}
+              tabIndex={-1}
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+              title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
@@ -177,13 +189,23 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
               <Lock className="w-4 h-4" />
             </span>
             <input
-              type="password"
+              type={showConfirmPassword ? 'text' : 'password'}
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
               placeholder="Repite la contraseña"
-              className="w-full pl-10 pr-4 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
+              className="w-full pl-10 pr-10 py-2.5 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white transition-all text-slate-800"
               required
             />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(prev => !prev)}
+              tabIndex={-1}
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
+              aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+              title={showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+            >
+              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
