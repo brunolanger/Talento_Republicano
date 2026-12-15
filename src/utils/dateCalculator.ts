@@ -301,4 +301,98 @@ export function calculateAge(
   return age;
 }
 
+/**
+ * Retorna el mes y año actual en formato numérico estándar 'MM/AAAA' (ej: '11/2026')
+ */
+export function getCurrentMonthYear(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = now.getFullYear();
+  return `${month}/${year}`;
+}
+
+/**
+ * Valida estrictamente si una cadena corresponde al formato numérico 'MM/AAAA'
+ * con mes entre 01 y 12 y año válido de 4 dígitos (ej: '03/2025').
+ * Rechaza cadenas con texto como 'marz/5258', años irreales o meses fuera de rango.
+ */
+export function isValidMonthYear(dateStr: string | null | undefined): boolean {
+  if (!dateStr || typeof dateStr !== 'string') return false;
+  const trimmed = dateStr.trim();
+  const match = trimmed.match(/^(\d{2})\/(\d{4})$/);
+  if (!match) return false;
+
+  const month = parseInt(match[1], 10);
+  const year = parseInt(match[2], 10);
+  const currentYear = new Date().getFullYear();
+
+  // Rango de año válido: desde 1950 hasta año actual + 2
+  return month >= 1 && month <= 12 && year >= 1950 && year <= currentYear + 2;
+}
+
+/**
+ * Aplica máscara de entrada numérica para campos de fecha:
+ * Permite solo dígitos numéricos y autoinserta la barra '/' en formato MM/AAAA (máx 7 caracteres).
+ */
+export function formatMonthYearInput(value: string): string {
+  if (!value) return '';
+  const digits = value.replace(/\D/g, '').slice(0, 6);
+  if (digits.length <= 2) {
+    return digits;
+  }
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+/**
+ * Valida la consistencia de un rango de fechas de experiencia laboral (inicio y fin)
+ */
+export function validateExperienceDateRange(
+  inicioStr: string,
+  finStr: string,
+  isCurrentJob = false
+): { isValid: boolean; error?: string } {
+  if (!inicioStr || !inicioStr.trim()) {
+    return { isValid: false, error: 'Debe ingresar la fecha de inicio.' };
+  }
+
+  if (!isValidMonthYear(inicioStr)) {
+    return {
+      isValid: false,
+      error: 'La fecha de inicio debe tener formato numérico válido MM/AAAA (ej: 03/2025).',
+    };
+  }
+
+  const effectiveFin = isCurrentJob ? getCurrentMonthYear() : finStr;
+
+  if (!effectiveFin || !effectiveFin.trim()) {
+    return { isValid: false, error: 'Debe ingresar la fecha de fin o indicar que trabaja actualmente allí.' };
+  }
+
+  if (!isValidMonthYear(effectiveFin)) {
+    return {
+      isValid: false,
+      error: 'La fecha de fin debe tener formato numérico válido MM/AAAA (ej: 11/2026) o marcar "Actualmente en este Trabajo".',
+    };
+  }
+
+  const startParsed = parseMonthYear(inicioStr);
+  const endParsed = parseMonthYear(effectiveFin);
+
+  if (startParsed && endParsed) {
+    const startScore = startParsed.year * 12 + startParsed.month;
+    const endScore = endParsed.year * 12 + endParsed.month;
+    if (endScore < startScore) {
+      return {
+        isValid: false,
+        error: isCurrentJob
+          ? 'La fecha de inicio no puede ser posterior al mes actual.'
+          : 'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      };
+    }
+  }
+
+  return { isValid: true };
+}
+
+
 

@@ -1,5 +1,6 @@
 import { UserProfile } from '../types/auth.types';
 import { DatosPersonales, Postitulo, ExperienciaLaboral } from '../types/curriculum.types';
+import { CandidateClickLogEntry, UserLoginLogEntry } from '../types/tracking.types';
 
 // Claves de LocalStorage
 const STORAGE_USERS_KEY = 'talento_rep_users_v1';
@@ -7,9 +8,15 @@ const STORAGE_DATOS_KEY = 'talento_rep_datos_v1';
 const STORAGE_POSTITULOS_KEY = 'talento_rep_postitulos_v1';
 const STORAGE_EXPERIENCIAS_KEY = 'talento_rep_experiencias_v1';
 const STORAGE_CURRENT_USER_KEY = 'talento_rep_current_user_v1';
+const STORAGE_CLICS_KEY = 'talento_rep_candidatos_clics_v1';
+const STORAGE_LOGINS_KEY = 'talento_rep_usuarios_ingresos_v1';
 
 export interface StoredUser extends UserProfile {
   passwordHash: string; // Para simulación local
+  created_by_id?: string;
+  created_by_rut?: string;
+  created_by_username?: string;
+  created_by_email?: string;
 }
 
 const DEFAULT_USERS: StoredUser[] = [
@@ -355,6 +362,34 @@ class MockDataStore {
 
   setCurrentSessionUser(user: UserProfile | null): void {
     this.setStorage(STORAGE_CURRENT_USER_KEY, user);
+  }
+
+  getClicsLogs(): CandidateClickLogEntry[] {
+    return this.getStorage<CandidateClickLogEntry[]>(STORAGE_CLICS_KEY, []);
+  }
+
+  saveClicsLogs(logs: CandidateClickLogEntry[]): void {
+    this.setStorage(STORAGE_CLICS_KEY, logs);
+  }
+
+  addClicLog(entry: CandidateClickLogEntry): void {
+    const logs = this.getClicsLogs();
+    logs.unshift(entry);
+    this.saveClicsLogs(logs);
+  }
+
+  getUserLoginLogs(): UserLoginLogEntry[] {
+    return this.getStorage<UserLoginLogEntry[]>(STORAGE_LOGINS_KEY, []);
+  }
+
+  saveUserLoginLogs(logs: UserLoginLogEntry[]): void {
+    this.setStorage(STORAGE_LOGINS_KEY, logs);
+  }
+
+  addUserLoginLog(entry: UserLoginLogEntry): void {
+    const logs = this.getUserLoginLogs();
+    logs.unshift(entry);
+    this.saveUserLoginLogs(logs);
   }
 }
 

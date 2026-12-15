@@ -9,7 +9,9 @@ import { LoadingSpinner } from '../common/LoadingSpinner';
 import { CheckCircle2, User, GraduationCap, Briefcase, Shield, ShieldCheck, EyeOff, Sparkles, Trash2 } from 'lucide-react';
 import { SearchConsentModal } from './SearchConsentModal';
 import { DeleteAccountModal } from './DeleteAccountModal';
+import { PrintMinimalistCvButton } from './PrintMinimalistCvButton';
 import { Alert } from '../common/Alert';
+import { generateAndPrintMinimalistCvPdf } from '../../utils/minimalistCvPdf';
 
 export const CandidatePortal: React.FC = () => {
   const { user, deleteAccount } = useAuth();
@@ -127,6 +129,23 @@ export const CandidatePortal: React.FC = () => {
       });
     } finally {
       setSavingConsent(false);
+    }
+  };
+
+  const handlePrintMinimalistCv = () => {
+    try {
+      generateAndPrintMinimalistCvPdf(
+        datosPersonales,
+        postitulos,
+        experiencias,
+        effectiveRut
+      );
+    } catch (err: any) {
+      console.error('Error al imprimir currículum minimalista:', err);
+      setConsentFeedback({
+        type: 'info',
+        message: err?.message || 'No fue posible abrir la vista de impresión del currículum.',
+      });
     }
   };
 
@@ -283,49 +302,56 @@ export const CandidatePortal: React.FC = () => {
         </div>
       )}
 
-      {/* Selector de Pestañas Curriculares */}
-      <div className="flex items-center gap-2 border-b border-republicano-border pb-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveSubTab('personal')}
-          className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
-            activeSubTab === 'personal'
-              ? 'text-white shadow-md'
-              : 'text-slate-600 bg-white/80 hover:shadow-sm'
-          }`}
-          style={activeSubTab === 'personal' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
-        >
-          <User className="w-4 h-4" />
-          <span>1. Datos Personales</span>
-          {hasRut && (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          )}
-        </button>
+      {/* Selector de Pestañas Curriculares + Botón Imprimir CV Minimalista */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-republicano-border pb-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <button
+            onClick={() => setActiveSubTab('personal')}
+            className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
+              activeSubTab === 'personal'
+                ? 'text-white shadow-md'
+                : 'text-slate-600 bg-white/80 hover:shadow-sm'
+            }`}
+            style={activeSubTab === 'personal' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
+          >
+            <User className="w-4 h-4" />
+            <span>1. Datos Personales</span>
+            {hasRut && (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            )}
+          </button>
 
-        <button
-          onClick={() => setActiveSubTab('postitulos')}
-          className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
-            activeSubTab === 'postitulos'
-              ? 'text-white shadow-md'
-              : 'text-slate-600 bg-white/80 hover:shadow-sm'
-          }`}
-          style={activeSubTab === 'postitulos' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
-        >
-          <GraduationCap className="w-4 h-4" />
-          <span>2. Títulos y Postítulos ({postitulos.length})</span>
-        </button>
+          <button
+            onClick={() => setActiveSubTab('postitulos')}
+            className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
+              activeSubTab === 'postitulos'
+                ? 'text-white shadow-md'
+                : 'text-slate-600 bg-white/80 hover:shadow-sm'
+            }`}
+            style={activeSubTab === 'postitulos' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>2. Títulos y Postítulos ({postitulos.length})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveSubTab('experiencias')}
-          className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
-            activeSubTab === 'experiencias'
-              ? 'text-white shadow-md'
-              : 'text-slate-600 bg-white/80 hover:shadow-sm'
-          }`}
-          style={activeSubTab === 'experiencias' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
-        >
-          <Briefcase className="w-4 h-4" />
-          <span>3. Experiencia Laboral ({experiencias.length})</span>
-        </button>
+          <button
+            onClick={() => setActiveSubTab('experiencias')}
+            className={`btn-republicano-tab flex items-center gap-2 px-5 py-2.5 rounded-full font-bold font-condensed uppercase tracking-wider text-sm whitespace-nowrap transition-all cursor-pointer ${
+              activeSubTab === 'experiencias'
+                ? 'text-white shadow-md'
+                : 'text-slate-600 bg-white/80 hover:shadow-sm'
+            }`}
+            style={activeSubTab === 'experiencias' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
+          >
+            <Briefcase className="w-4 h-4" />
+            <span>3. Experiencia Laboral ({experiencias.length})</span>
+          </button>
+        </div>
+
+        <PrintMinimalistCvButton
+          onClick={handlePrintMinimalistCv}
+          disabled={!datosPersonales?.nombres && postitulos.length === 0 && experiencias.length === 0}
+        />
       </div>
 
       {/* Contenido de la sección activa */}
@@ -336,6 +362,16 @@ export const CandidatePortal: React.FC = () => {
             defaultRut={user?.rut}
             defaultEmail={user?.email}
             onSave={handleSavePersonalData}
+            onTermsRejected={() => {
+              setDatosPersonales(prev =>
+                prev ? { ...prev, autorizo: false, he_leido: false } : prev
+              );
+              setConsentFeedback({
+                type: 'info',
+                message:
+                  'Has revocado los Términos y Condiciones de uso. Tus antecedentes fueron retirados automáticamente de las búsquedas de reclutamiento.',
+              });
+            }}
             isSaving={savingPersonal}
           />
         )}

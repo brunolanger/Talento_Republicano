@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import { ShieldCheck, ArrowLeft, CheckSquare, Square, FileText } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShieldCheck, ShieldOff, ArrowLeft, CheckSquare, Square, FileText, AlertTriangle } from 'lucide-react';
 import { Alert } from '../common/Alert';
+import { resolveTermsConsentActionState } from '../../utils/termsConsentState';
 
 interface TermsConsentViewProps {
   initialAccepted?: boolean;
   isSubmitting?: boolean;
   onAcceptAndContinue: () => Promise<void>;
+  onRejectTerms?: () => Promise<void>;
   onCancel: () => void;
 }
 
@@ -13,13 +15,36 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
   initialAccepted = false,
   isSubmitting = false,
   onAcceptAndContinue,
+  onRejectTerms,
   onCancel,
 }) => {
   const [checked, setChecked] = useState<boolean>(initialAccepted);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    setChecked(initialAccepted);
+  }, [initialAccepted]);
+
+  const actionState = resolveTermsConsentActionState({
+    initialAccepted,
+    checked,
+    hasRejectHandler: Boolean(onRejectTerms),
+    isSubmitting,
+  });
+
   const handleConfirm = async () => {
     setErrorMsg(null);
+
+    if (actionState.mode === 'reject') {
+      if (!onRejectTerms) return;
+      try {
+        await onRejectTerms();
+      } catch (err: any) {
+        setErrorMsg(err.message || 'No se pudo registrar el rechazo de términos y condiciones.');
+      }
+      return;
+    }
+
     if (!checked) {
       setErrorMsg('Debe marcar la casilla "Acepto Términos y Condiciones" para poder continuar y grabar sus datos personales.');
       return;
@@ -246,8 +271,32 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
           </div>
         </div>
 
+        {/* Aviso al revocar/rechazar términos previamente aprobados */}
+        {actionState.showRejectionWarning && (
+          <div className="bg-rose-50 border border-rose-300 rounded-2xl p-4 flex items-start gap-3 text-xs text-rose-900">
+            <AlertTriangle className="w-5 h-5 text-republicano-red shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold text-republicano-red">
+                Confirmación de rechazo de Términos y Condiciones
+              </p>
+              <p className="leading-relaxed text-rose-800">
+                Al confirmar el rechazo de los términos previamente aprobados, se revocará tu
+                consentimiento de uso, tu ficha dejará de ser visible en búsquedas de reclutamiento
+                y no podrás grabar nuevas modificaciones en tus Datos Personales hasta volver a
+                aceptarlos.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Botón Check de Acepto Términos y Condiciones */}
-        <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div
+          className={`rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border transition-colors ${
+            actionState.mode === 'reject'
+              ? 'bg-rose-50/70 border-rose-200'
+              : 'bg-blue-50/70 border-blue-200'
+          }`}
+        >
           <button
             type="button"
             onClick={() => {
@@ -257,41 +306,64 @@ export const TermsConsentView: React.FC<TermsConsentViewProps> = ({
             className="flex items-center gap-3 text-left cursor-pointer group"
           >
             {checked ? (
-              <CheckSquare className="w-6 h-6 text-[#2b456d] shrink-0" />
+              <CheckSquare className="w-6 h-6 text-republicano-blue shrink-0" />
             ) : (
-              <Square className="w-6 h-6 text-slate-400 group-hover:text-[#2b456d] shrink-0" />
+              <Square className="w-6 h-6 text-slate-400 group-hover:text-republicano-blue shrink-0" />
             )}
             <div>
               <span className="text-sm sm:text-base font-bold text-republicano-navy">
                 Acepto Términos y Condiciones
               </span>
               <p className="text-xs text-slate-600 mt-0.5">
-                He leído y acepto el Consentimiento Expreso y Términos de Tratamiento y Almacenamiento Temporal de Datos Personales.
+                {initialAccepted
+                  ? 'Puedes desmarcar esta casilla o pulsar "Rechazar Términos" si deseas revocar tu aprobación anterior.'
+                  : 'He leído y acepto el Consentimiento Expreso y Términos de Tratamiento y Almacenamiento Temporal de Datos Personales.'}
               </p>
             </div>
           </button>
 
-          <div className="flex items-center gap-3 justify-end shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 justify-end shrink-0">
             <button
               type="button"
               onClick={onCancel}
               disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold font-condensed uppercase tracking-wider transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold font-condensed uppercase tracking-wider transition-colors cursor-pointer"
             >
               Cancelar y Volver
             </button>
 
+            {actionState.canInitiateRejection && (
+              <button
+                type="button"
+                onClick={() => {
+                  setChecked(false);
+                  setErrorMsg(null);
+                }}
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 text-republicano-red text-xs font-bold font-condensed uppercase tracking-wider transition-colors cursor-pointer"
+                title="Revocar y rechazar los términos aprobados en ingresos anteriores"
+              >
+                <ShieldOff className="w-4 h-4" />
+                <span>Rechazar Términos</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleConfirm}
-              disabled={isSubmitting || !checked}
-              className="btn-republicano-primary inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold font-condensed uppercase tracking-wider text-white shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
-              style={{ backgroundColor: '#2b456d', color: '#ffffff' }}
+              disabled={!actionState.canSubmit}
+              className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold font-condensed uppercase tracking-wider text-white shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer ${
+                actionState.mode === 'reject'
+                  ? 'btn-republicano-red'
+                  : 'btn-republicano-primary'
+              }`}
             >
-              <ShieldCheck className="w-4 h-4 text-white" />
-              <span className="text-white">
-                {isSubmitting ? 'Procesando y Guardando...' : 'Aceptar y Continuar'}
-              </span>
+              {actionState.mode === 'reject' ? (
+                <ShieldOff className="w-4 h-4 text-white" />
+              ) : (
+                <ShieldCheck className="w-4 h-4 text-white" />
+              )}
+              <span className="text-white">{actionState.primaryButtonLabel}</span>
             </button>
           </div>
         </div>

@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { AdminService, isProtectedUser, CreateAdminUserPayload } from '../../services/adminService';
-import { CompleteCandidateProfile } from '../../types/curriculum.types';
+import { useAuth } from '../../context/AuthContext';
+import { AdminService, isProtectedUser, canModifyPersonalData, isPasswordAdmin, CreateAdminUserPayload } from '../../services/adminService';
+import { DatabaseBackupService, isDatabaseBackupAdmin } from '../../services/databaseBackupService';
+import { PRIVILEGED_ADMIN_RUTS_DISPLAY, isPrivilegedAdmin, isPopMailAdmin } from '../../utils/userSecurity';
+import { CandidateTrackingService } from '../../services/candidateTrackingService';
+import { downloadJsonFile } from '../../utils/fileDownload';
+import { CompleteCandidateProfile, DatosPersonales } from '../../types/curriculum.types';
 import { UserRole } from '../../types/auth.types';
 import { CandidateDetailModal } from './CandidateDetailModal';
+import { EditPersonalDataModal } from './EditPersonalDataModal';
+import { PasswordManagerSection } from './PasswordManagerSection';
+import { PopMailWorkspace } from './mail/PopMailWorkspace';
+import { AdminHeaderBanner } from './AdminHeaderBanner';
 import { CreateUserForm } from './CreateUserForm';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { Badge } from '../common/Badge';
@@ -13,24 +22,30 @@ import {
   Users, 
   Search, 
   Eye, 
-  ShieldCheck, 
   GraduationCap, 
   Briefcase, 
   FileSpreadsheet, 
-  RefreshCw,
+  RefreshCw, 
   Trash2,
   ShieldAlert,
   AlertTriangle,
-  UserPlus,
-  Check
+  Check,
+  Pencil
 } from 'lucide-react';
 
 export const AdminView: React.FC = () => {
+  const { user } = useAuth();
   const [candidates, setCandidates] = useState<CompleteCandidateProfile[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [searchAuthFilter, setSearchAuthFilter] = useState<'all' | 'autorizada' | 'no_autorizada'>('all');
   const [selectedCandidate, setSelectedCandidate] = useState<CompleteCandidateProfile | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
+  const [editingCandidate, setEditingCandidate] = useState<CompleteCandidateProfile | null>(null);
+  const [isEditPersonalOpen, setIsEditPersonalOpen] = useState<boolean>(false);
+  const [showPasswordManager, setShowPasswordManager] = useState<boolean>(false);
+  const [showPopMail, setShowPopMail] = useState<boolean>(false);
+  const [isGeneratingBackup, setIsGeneratingBackup] = useState<boolean>(false);
   const [candidateToDelete, setCandidateToDelete] = useState<CompleteCandidateProfile | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [isCreatingUser, setIsCreatingUser] = useState<boolean>(false);
@@ -41,6 +56,47 @@ export const AdminView: React.FC = () => {
     title?: string;
     message: string;
   } | null>(null);
+
+  const handleOpenEditPersonal = (candidate: CompleteCandidateProfile) => {
+    if (!canModifyPersonalData(candidate)) {
+      setAlertMessage({
+        type: 'warning',
+        title: 'Acción Restringida',
+        message: 'No es posible modificar los datos de este usuario.',
+      });
+      return;
+    }
+    setEditingCandidate(candidate);
+    setIsEditPersonalOpen(true);
+  };
+
+  const handleSavePersonalData = async (
+    candidate: CompleteCandidateProfile,
+    updatedData: Partial<DatosPersonales>
+  ) => {
+    try {
+      const updated = await AdminService.updateCandidatePersonalData(candidate, updatedData);
+      setCandidates(prev =>
+        prev.map(c => (c.user_id === candidate.user_id ? updated : c))
+      );
+      if (selectedCandidate && selectedCandidate.user_id === candidate.user_id) {
+        setSelectedCandidate(updated);
+      }
+      setAlertMessage({
+        type: 'success',
+        title: 'Datos Personales Actualizados',
+        message: `Los datos personales de ${updated.datosPersonales?.nombres || candidate.username} fueron actualizados exitosamente.`,
+      });
+    } catch (err: any) {
+      console.error('Error al actualizar datos personales:', err);
+      setAlertMessage({
+        type: 'error',
+        title: 'Error al actualizar',
+        message: err.message || 'No se pudo actualizar los datos personales.',
+      });
+      throw err;
+    }
+  };
 
   const handleRoleChange = async (candidate: CompleteCandidateProfile, newRole: UserRole) => {
     if (isProtectedUser(candidate)) {
@@ -106,13 +162,21 @@ export const AdminView: React.FC = () => {
   }, []);
 
   const filteredCandidates = useMemo(() => {
-    if (!searchTerm.trim()) return candidates;
-
     const term = searchTerm.toLowerCase().trim();
+
     return candidates.filter(c => {
-      const usernameMatch = c.username.toLowerCase().includes(term);
-      const emailMatch = c.user_email.toLowerCase().includes(term);
-      
+      if (searchAuthFilter === 'autorizada' && !c.datosPersonales?.autorizo) {
+        return false;
+      }
+      if (searchAuthFilter === 'no_autorizada' && Boolean(c.datosPersonales?.autorizo)) {
+        return false;
+      }
+
+      if (!term) return true;
+
+      const usernameMatch = (c.username || '').toLowerCase().includes(term);
+      const emailMatch = (c.user_email || '').toLowerCase().includes(term);
+
       const rutMatch = (c.datosPersonales?.rut || c.user_rut || '').toLowerCase().includes(term);
       const fullName = c.datosPersonales
         ? `${c.datosPersonales.nombres} ${c.datosPersonales.apellido_paterno} ${c.datosPersonales.apellido_materno || ''}`.toLowerCase()
@@ -121,19 +185,24 @@ export const AdminView: React.FC = () => {
 
       return usernameMatch || emailMatch || rutMatch || nameMatch;
     });
-  }, [candidates, searchTerm]);
+  }, [candidates, searchTerm, searchAuthFilter]);
 
   const metrics = useMemo(() => {
     const total = candidates.length;
     const conFicha = candidates.filter(c => c.datosPersonales !== null).length;
+    const autorizadas = candidates.filter(c => Boolean(c.datosPersonales?.autorizo)).length;
+    const noAutorizadas = total - autorizadas;
     const totalPostitulos = candidates.reduce((acc, c) => acc + c.postitulos.length, 0);
     const totalExp = candidates.reduce((acc, c) => acc + c.experiencias.length, 0);
-    return { total, conFicha, totalPostitulos, totalExp };
+    return { total, conFicha, autorizadas, noAutorizadas, totalPostitulos, totalExp };
   }, [candidates]);
 
   const handleOpenDetail = (candidate: CompleteCandidateProfile) => {
     setSelectedCandidate(candidate);
     setIsDetailOpen(true);
+    CandidateTrackingService.logCandidateClick(candidate, user).catch(err => {
+      console.warn('Error al registrar visualización de ficha:', err);
+    });
   };
 
   const handleRequestDelete = (candidate: CompleteCandidateProfile) => {
@@ -194,7 +263,7 @@ export const AdminView: React.FC = () => {
     setIsSubmittingNewUser(true);
     setAlertMessage(null);
     try {
-      const created = await AdminService.createCandidate(payload);
+      const created = await AdminService.createCandidate(payload, user);
       setCandidates(prev => [created, ...prev]);
       setIsCreatingUser(false);
       setAlertMessage({
@@ -206,6 +275,122 @@ export const AdminView: React.FC = () => {
       setIsSubmittingNewUser(false);
     }
   };
+
+  const handleAdminUpdatePassword = async (candidate: CompleteCandidateProfile, newPass: string) => {
+    try {
+      await AdminService.adminResetUserPassword(
+        candidate.user_id,
+        candidate.datosPersonales?.rut || candidate.user_rut,
+        newPass,
+        user
+      );
+      const cleanNewPass = newPass.trim();
+      setCandidates(prev =>
+        prev.map(item =>
+          item.user_id === candidate.user_id
+            ? {
+                ...item,
+                current_password: cleanNewPass,
+                datosPersonales: item.datosPersonales
+                  ? { ...item.datosPersonales, password: cleanNewPass }
+                  : null,
+              }
+            : item
+        )
+      );
+      setAlertMessage({
+        type: 'success',
+        title: 'Contraseña Actualizada',
+        message: `La contraseña de ${candidate.datosPersonales?.nombres || candidate.username} fue actualizada exitosamente.`,
+      });
+    } catch (err: any) {
+      setAlertMessage({
+        type: 'error',
+        title: 'Error de Seguridad',
+        message: err.message || 'No se pudo actualizar la contraseña.',
+      });
+      throw err;
+    }
+  };
+
+  const handleDownloadDatabaseBackup = async () => {
+    if (!isDatabaseBackupAdmin(user)) {
+      setAlertMessage({
+        type: 'error',
+        title: 'Acceso Restringido',
+        message: `El respaldo de la base de datos es exclusivo para administradores autorizados (${PRIVILEGED_ADMIN_RUTS_DISPLAY.join(', ')}).`,
+      });
+      return;
+    }
+
+    try {
+      setIsGeneratingBackup(true);
+      setAlertMessage(null);
+      const { payload, jsonContent, filename } = await DatabaseBackupService.generateDatabaseBackup(user);
+      downloadJsonFile(jsonContent, filename);
+
+      const { counts, warnings } = payload.metadata;
+      const summary = `Archivo "${filename}" descargado con ${counts.total_records} registros totales (${counts.perfiles_usuarios} usuarios, ${counts.datos_personales} fichas personales, ${counts.postitulos} postítulos, ${counts.experiencia_laboral} experiencias y ${counts.candidatos_clics_log} logs de clics).`;
+
+      setAlertMessage({
+        type: warnings.length > 0 ? 'warning' : 'success',
+        title: 'Respaldo JSON Generado',
+        message: warnings.length > 0 ? `${summary} Advertencia: ${warnings.join(' ')}` : summary,
+      });
+    } catch (err: any) {
+      console.error('Error al generar respaldo JSON de la base de datos:', err);
+      setAlertMessage({
+        type: 'error',
+        title: 'Error al Generar Respaldo',
+        message: err?.message || 'No fue posible generar el archivo JSON de respaldo de la base de datos.',
+      });
+    } finally {
+      setIsGeneratingBackup(false);
+    }
+  };
+
+  if (showPopMail && isPopMailAdmin(user)) {
+    return (
+      <div className="max-w-7xl mx-auto space-y-6">
+        <PopMailWorkspace
+          currentAdminUser={user}
+          onBack={() => setShowPopMail(false)}
+        />
+      </div>
+    );
+  }
+
+  if (showPasswordManager) {
+    return (
+      <div className="max-w-7xl mx-auto space-y-6">
+        {alertMessage && (
+          <Alert
+            type={alertMessage.type}
+            title={alertMessage.title}
+            message={alertMessage.message}
+            onClose={() => setAlertMessage(null)}
+          />
+        )}
+        <PasswordManagerSection
+          candidates={candidates}
+          currentAdminUser={user}
+          onBack={() => setShowPasswordManager(false)}
+          onUpdatePassword={handleAdminUpdatePassword}
+          onBulkCompleted={({ updated, failed }) => {
+            setAlertMessage({
+              type: failed > 0 ? 'warning' : 'success',
+              title: 'Cambio Masivo de Contraseñas Finalizado',
+              message:
+                failed > 0
+                  ? `Se actualizaron ${updated} contraseñas correctamente y ${failed} presentaron error.`
+                  : `Se actualizaron exitosamente ${updated} contraseñas con claves seguras únicas.`,
+            });
+            loadData();
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -220,43 +405,34 @@ export const AdminView: React.FC = () => {
       )}
 
       {/* Encabezado */}
-      <div className="bg-white border border-republicano-border rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-republicano-red text-xs font-bold font-condensed tracking-wider uppercase mb-2 border border-red-100">
-            <ShieldCheck className="w-3.5 h-3.5" /> Módulo de Administración General
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black font-display text-republicano-navy tracking-tight">
-            Gestión Central de Usuarios y Fichas Curriculares
-          </h1>
-          <p className="text-xs text-republicano-gray mt-1">
-            Supervisión integral de usuarios, validación de RUNs y consulta de antecedentes consolidados.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setIsCreatingUser(true);
-              setAlertMessage(null);
-            }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full shadow-sm hover:shadow-md transition-all cursor-pointer text-white"
-            style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
-          >
-            <UserPlus className="w-4 h-4 text-white" />
-            <span className="text-white">Ingresar Nuevo Usuario</span>
-          </button>
-
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="btn-republicano-secondary inline-flex items-center gap-2 px-5 py-2.5 font-bold font-condensed uppercase tracking-wider text-xs rounded-full transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>Actualizar Datos</span>
-          </button>
-        </div>
-      </div>
+      <AdminHeaderBanner
+        isPrivilegedBanner={isPrivilegedAdmin(user)}
+        canDownloadBackup={isDatabaseBackupAdmin(user)}
+        canManagePasswords={isPasswordAdmin(user)}
+        canAccessPopMail={isPopMailAdmin(user)}
+        isLoadingData={loading}
+        isGeneratingBackup={isGeneratingBackup}
+        onCreateUser={() => {
+          setIsCreatingUser(true);
+          setShowPasswordManager(false);
+          setShowPopMail(false);
+          setAlertMessage(null);
+        }}
+        onRefreshData={loadData}
+        onOpenPopMail={() => {
+          setShowPopMail(true);
+          setShowPasswordManager(false);
+          setIsCreatingUser(false);
+          setAlertMessage(null);
+        }}
+        onDownloadBackup={handleDownloadDatabaseBackup}
+        onOpenPasswordManager={() => {
+          setShowPasswordManager(true);
+          setShowPopMail(false);
+          setIsCreatingUser(false);
+          setAlertMessage(null);
+        }}
+      />
 
       {/* Formulario en el Frame Central para Ingresar Nuevo Usuario */}
       {isCreatingUser && (
@@ -306,8 +482,8 @@ export const AdminView: React.FC = () => {
         </div>
       </div>
 
-      {/* Barra de Búsqueda en Tiempo Real */}
-      <div className="bg-white border border-republicano-border rounded-2xl p-4 shadow-sm">
+      {/* Barra de Búsqueda en Tiempo Real y Filtro de Autorización */}
+      <div className="bg-white border border-republicano-border rounded-2xl p-4 shadow-sm space-y-3">
         <div className="relative">
           <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
             <Search className="w-5 h-5" />
@@ -320,11 +496,61 @@ export const AdminView: React.FC = () => {
             className="w-full pl-11 pr-4 py-3 bg-republicano-light border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy focus:bg-white text-slate-900 transition-all font-medium"
           />
         </div>
-        {searchTerm && (
-          <p className="text-xs text-slate-500 mt-2 px-1">
-            Mostrando <strong>{filteredCandidates.length}</strong> de {candidates.length} usuarios encontrados.
-          </p>
-        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchAuthFilter('all')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold font-condensed uppercase tracking-wider transition-all cursor-pointer ${
+                searchAuthFilter === 'all'
+                  ? 'bg-republicano-navy text-white border-republicano-navy shadow-xs'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <span>Todas</span>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${searchAuthFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200'}`}>
+                {metrics.total}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSearchAuthFilter('autorizada')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold font-condensed uppercase tracking-wider transition-all cursor-pointer ${
+                searchAuthFilter === 'autorizada'
+                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200'
+              }`}
+            >
+              <span>Ficha Autorizada para Búsqueda</span>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${searchAuthFilter === 'autorizada' ? 'bg-black/15 text-white' : 'bg-white text-slate-600 border border-slate-200'}`}>
+                {metrics.autorizadas}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSearchAuthFilter('no_autorizada')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold font-condensed uppercase tracking-wider transition-all cursor-pointer ${
+                searchAuthFilter === 'no_autorizada'
+                  ? 'bg-slate-700 text-white border-slate-800 shadow-xs'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <span>No Autorizada para Búsqueda</span>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${searchAuthFilter === 'no_autorizada' ? 'bg-black/20 text-white' : 'bg-white text-slate-600 border border-slate-200'}`}>
+                {metrics.noAutorizadas}
+              </span>
+            </button>
+          </div>
+
+          {(searchTerm || searchAuthFilter !== 'all') && (
+            <p className="text-xs text-slate-500 px-1">
+              Mostrando <strong>{filteredCandidates.length}</strong> de {candidates.length} usuarios.
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Tabla de Usuarios */}
@@ -337,9 +563,16 @@ export const AdminView: React.FC = () => {
           <div className="p-8">
             <EmptyState
               title="No se encontraron usuarios"
-              description={`No hay coincidencias para el criterio de búsqueda "${searchTerm}".`}
-              actionText="Limpiar Búsqueda"
-              onAction={() => setSearchTerm('')}
+              description={
+                searchTerm
+                  ? `No hay coincidencias para el criterio de búsqueda "${searchTerm}".`
+                  : 'No hay usuarios que coincidan con el filtro de autorización seleccionado.'
+              }
+              actionText="Limpiar Filtros"
+              onAction={() => {
+                setSearchTerm('');
+                setSearchAuthFilter('all');
+              }}
             />
           </div>
         ) : (
@@ -347,13 +580,11 @@ export const AdminView: React.FC = () => {
             <table className="w-full table-auto text-left text-xs">
               <thead className="bg-republicano-light border-b border-slate-200 text-[11px] font-bold font-condensed text-republicano-navy uppercase tracking-wider">
                 <tr>
-                  <th scope="col" className="px-3 py-3.5 w-[18%]">Usuario / Correo</th>
-                  <th scope="col" className="px-2.5 py-3.5 w-[9%]">Rol</th>
-                  <th scope="col" className="px-2.5 py-3.5 w-[12%]">RUN</th>
-                  <th scope="col" className="px-3 py-3.5 w-[25%]">Nombre Completo</th>
-                  <th scope="col" className="px-2 py-3.5 text-center w-[8%]">Postítulos</th>
-                  <th scope="col" className="px-2 py-3.5 text-center w-[9%]">Experiencias</th>
-                  <th scope="col" className="px-3 py-3.5 text-right w-[19%]">Acciones</th>
+                  <th scope="col" className="px-3 py-3.5 w-[20%]">Usuario / Correo</th>
+                  <th scope="col" className="px-2.5 py-3.5 w-[10%]">Rol</th>
+                  <th scope="col" className="px-2.5 py-3.5 w-[13%]">RUN</th>
+                  <th scope="col" className="px-3 py-3.5 w-[24%]">Nombre Completo</th>
+                  <th scope="col" className="px-3 py-3.5 text-right w-[33%]">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -366,9 +597,23 @@ export const AdminView: React.FC = () => {
                   return (
                     <tr key={c.user_id} className="hover:bg-blue-50/30 transition-colors">
                       {/* Usuario / Email */}
-                      <td className="px-3 py-3 max-w-[180px]">
-                        <div className="font-bold text-slate-900 truncate" title={c.username}>{c.username}</div>
-                        <div className="text-[11px] text-slate-400 truncate" title={c.user_email}>{c.user_email}</div>
+                      <td className="px-3 py-3 max-w-[200px]">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 truncate" title={c.username}>{c.username}</div>
+                            <div className="text-[11px] text-slate-400 truncate" title={c.user_email}>{c.user_email}</div>
+                          </div>
+                          {canModifyPersonalData(c) && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditPersonal(c)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-republicano-navy bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 transition-all cursor-pointer shrink-0 shadow-2xs"
+                              title="Modificar Datos Personales del Candidato"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </td>
 
                       {/* Rol y Autorización de Búsqueda */}
@@ -418,28 +663,6 @@ export const AdminView: React.FC = () => {
                         )}
                       </td>
 
-                      {/* Postítulos */}
-                      <td className="px-2 py-3 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-condensed ${
-                          c.postitulos.length > 0
-                            ? 'bg-blue-100 text-republicano-blue'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}>
-                          {c.postitulos.length}
-                        </span>
-                      </td>
-
-                      {/* Experiencias */}
-                      <td className="px-2 py-3 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-condensed ${
-                          c.experiencias.length > 0
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}>
-                          {c.experiencias.length} ({c.totalExperienciaAnos || 0}a)
-                        </span>
-                      </td>
-
                       {/* Acciones */}
                       <td className="px-3 py-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
@@ -451,8 +674,8 @@ export const AdminView: React.FC = () => {
                               disabled={updatingRoleId === c.user_id}
                               className={`inline-flex items-center gap-1 px-2.5 py-1.5 font-bold font-condensed uppercase tracking-wider text-[11px] rounded-full transition-all shadow-xs cursor-pointer ${
                                 c.rol === 'Reclutador'
-                                  ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
-                                  : 'bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-slate-200 hover:border-amber-300'
+                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
+                                    : 'bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-slate-200 hover:border-amber-300'
                               } ${updatingRoleId === c.user_id ? 'opacity-50 cursor-wait' : ''}`}
                               title={
                                 c.rol === 'Reclutador'
@@ -462,6 +685,19 @@ export const AdminView: React.FC = () => {
                             >
                               <Check className={`w-3.5 h-3.5 shrink-0 ${c.rol === 'Reclutador' ? 'text-amber-700 font-black' : 'text-slate-400'}`} />
                               <span>{c.rol === 'Reclutador' ? 'Reclutador' : 'Hacer Reclutador'}</span>
+                            </button>
+                          )}
+
+                          {/* Botón para Modificar Datos Personales del Candidato/Reclutador */}
+                          {canModifyPersonalData(c) && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditPersonal(c)}
+                              className="btn-republicano-secondary inline-flex items-center gap-1 px-2.5 py-1.5 font-bold font-condensed uppercase tracking-wider text-[11px] rounded-full transition-all cursor-pointer hover:border-republicano-navy hover:text-republicano-navy"
+                              title="Modificar Datos Personales del Candidato"
+                            >
+                              <Pencil className="w-3.5 h-3.5 shrink-0 text-slate-600" />
+                              <span>Modificar Datos</span>
                             </button>
                           )}
 
@@ -510,6 +746,18 @@ export const AdminView: React.FC = () => {
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         onRequestDelete={handleRequestDelete}
+        onEditPersonal={handleOpenEditPersonal}
+      />
+
+      {/* Modal Modificar Datos Personales */}
+      <EditPersonalDataModal
+        candidate={editingCandidate}
+        isOpen={isEditPersonalOpen}
+        onClose={() => {
+          setIsEditPersonalOpen(false);
+          setEditingCandidate(null);
+        }}
+        onSave={handleSavePersonalData}
       />
 
       {/* Modal Confirmación de Eliminación */}

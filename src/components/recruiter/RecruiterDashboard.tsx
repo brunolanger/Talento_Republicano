@@ -1,22 +1,27 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { RecruiterService } from '../../services/recruiterService';
+import { CandidateTrackingService } from '../../services/candidateTrackingService';
 import { CompleteCandidateProfile, RecruiterFilters } from '../../types/curriculum.types';
 import { RecruiterFilterBar } from './RecruiterFilterBar';
 import { RecruiterMetricsCards } from './RecruiterMetricsCards';
+import { RubroInteractiveChart } from './RubroInteractiveChart';
 import { CandidateDetailModal } from '../admin/CandidateDetailModal';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { EmptyState } from '../common/EmptyState';
-import { Badge } from '../common/Badge';
+import { generateAndPrintMinimalistCvPdf } from '../../utils/minimalistCvPdf';
 import { 
   BarChart3, 
   Eye, 
   MapPin, 
   GraduationCap, 
   Briefcase, 
-  RefreshCw 
+  RefreshCw,
+  Printer
 } from 'lucide-react';
 
 export const RecruiterDashboard: React.FC = () => {
+  const { user } = useAuth();
   const [candidates, setCandidates] = useState<CompleteCandidateProfile[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedCandidate, setSelectedCandidate] = useState<CompleteCandidateProfile | null>(null);
@@ -59,6 +64,28 @@ export const RecruiterDashboard: React.FC = () => {
   const handleOpenDetail = (c: CompleteCandidateProfile) => {
     setSelectedCandidate(c);
     setIsDetailOpen(true);
+    // Registrar evento de clic y visualización por parte del reclutador
+    CandidateTrackingService.logCandidateClick(c, user).catch(err => {
+      console.warn('Error al registrar visualización de ficha:', err);
+    });
+  };
+
+  const handlePrintCandidateCv = (c: CompleteCandidateProfile) => {
+    try {
+      generateAndPrintMinimalistCvPdf(
+        c.datosPersonales,
+        c.postitulos,
+        c.experiencias,
+        c.user_rut,
+        { hideRut: true, hideAddress: true }
+      );
+      // Registrar interacción de visualización/impresión por parte del reclutador
+      CandidateTrackingService.logCandidateClick(c, user).catch(err => {
+        console.warn('Error al registrar impresión de ficha:', err);
+      });
+    } catch (err) {
+      console.error('Error al imprimir CV desde Reclutamiento:', err);
+    }
   };
 
   return (
@@ -87,8 +114,15 @@ export const RecruiterDashboard: React.FC = () => {
         </button>
       </div>
 
-      {/* Métricas Visuales */}
+      {/* Métricas Visuales Principales */}
       <RecruiterMetricsCards metrics={metrics} />
+
+      {/* Gráfico Interactivo de Distribución por Rubro (Estilo Power BI con Filtrado Cruzado) */}
+      <RubroInteractiveChart
+        candidates={candidates}
+        selectedRubro={filters.rubro || 'Todos'}
+        onSelectRubro={(rubro) => setFilters(prev => ({ ...prev, rubro }))}
+      />
 
       {/* Filtros Dinámicos */}
       <RecruiterFilterBar
@@ -150,10 +184,19 @@ export const RecruiterDashboard: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="text-right">
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
                         <span className="text-xs font-black font-condensed tracking-wider uppercase text-republicano-navy bg-republicano-light px-3 py-1 rounded-full border border-slate-200 block whitespace-nowrap">
                           {candidate.totalExperienciaAnos || 0} años exp.
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => handlePrintCandidateCv(candidate)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-[11px] font-bold font-condensed uppercase tracking-wider shadow-2xs hover:shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                          title={`Imprimir CV minimalista de ${fullName}`}
+                        >
+                          <Printer className="w-3 h-3 text-white shrink-0" />
+                          <span>Imprimir CV</span>
+                        </button>
                       </div>
                     </div>
 

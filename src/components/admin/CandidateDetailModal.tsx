@@ -3,13 +3,14 @@ import { CompleteCandidateProfile } from '../../types/curriculum.types';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { calculateAge, formatExperienceDuration, sortExperienciasDesc, sortPostitulosDesc } from '../../utils/dateCalculator';
-import { isProtectedUser } from '../../utils/userSecurity';
+import { isProtectedUser, canModifyPersonalData } from '../../utils/userSecurity';
 import { 
   User, 
   GraduationCap, 
   Briefcase, 
   Mail, 
   Trash2,
+  Pencil,
 } from 'lucide-react';
 
 interface CandidateDetailModalProps {
@@ -17,6 +18,7 @@ interface CandidateDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRequestDelete?: (candidate: CompleteCandidateProfile) => void;
+  onEditPersonal?: (candidate: CompleteCandidateProfile) => void;
   hideRut?: boolean;
   hideAddress?: boolean;
 }
@@ -26,6 +28,7 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   isOpen,
   onClose,
   onRequestDelete,
+  onEditPersonal,
   hideRut = false,
   hideAddress = false,
 }) => {
@@ -94,11 +97,24 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
         {/* 1. ANTECEDENTES PERSONALES */}
         <div>
-          <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider mb-3 flex items-center gap-2">
-            <User className="w-4 h-4 text-republicano-red" />
-            <span>1. Datos Personales</span>
+          <div className="flex items-center justify-between mb-3 gap-3">
+            <h4 className="text-xs font-bold font-condensed text-republicano-navy uppercase tracking-wider flex items-center gap-2">
+              <User className="w-4 h-4 text-republicano-red" />
+              <span>1. Datos Personales</span>
+            </h4>
+            {canModifyPersonalData(candidate) && onEditPersonal && (
+              <button
+                type="button"
+                onClick={() => onEditPersonal(candidate)}
+                className="btn-republicano-secondary inline-flex items-center gap-1.5 px-3 py-1 font-bold font-condensed uppercase tracking-wider text-[11px] rounded-full transition-all cursor-pointer hover:border-republicano-navy hover:text-republicano-navy"
+                title="Modificar Datos Personales del Candidato"
+              >
+                <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                <span>Modificar Datos</span>
+              </button>
+            )}
             <div className="h-px bg-slate-200 flex-1"></div>
-          </h4>
+          </div>
 
           {dp ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-white border border-slate-200 rounded-2xl p-4 text-xs">

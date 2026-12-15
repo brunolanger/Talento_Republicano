@@ -1,21 +1,27 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Lock, CreditCard, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Lock, CreditCard, AlertCircle, ArrowRight, Eye, EyeOff, KeyRound, HelpCircle } from 'lucide-react';
 import { formatRunInput } from '../../utils/runValidator';
+import { PasswordRecoveryModal } from './PasswordRecoveryModal';
+import { AccessHelpModal } from './AccessHelpModal';
 
 interface LoginFormProps {
   onSuccess?: () => void;
   onSwitchToRegister?: () => void;
+  onOpenRecovery?: (initialRut: string) => void;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
   onSuccess,
+  onOpenRecovery,
 }) => {
   const { login, error, clearError, loading } = useAuth();
   const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [isRecoveryOpen, setIsRecoveryOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setRut(formatRunInput(e.target.value));
@@ -145,7 +151,54 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             </>
           )}
         </button>
+
+        {/* Botones de Recuperación y Ayuda de Acceso debajo de Iniciar Sesión */}
+        <div className="pt-2 space-y-2.5 text-center">
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenRecovery) {
+                onOpenRecovery(rut);
+              } else {
+                setIsRecoveryOpen(true);
+              }
+            }}
+            className="w-full py-2.5 px-4 rounded-xl border border-republicano-border bg-republicano-light/70 hover:bg-republicano-light text-republicano-navy hover:text-republicano-red font-bold font-condensed uppercase tracking-wider text-xs transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4 text-republicano-red" />
+            <span>Obtener o Recuperar Mi Clave</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsHelpOpen(true)}
+            className="w-full py-2 px-4 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100/80 text-republicano-blue hover:text-republicano-navy font-bold font-condensed uppercase tracking-wider text-xs transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <HelpCircle className="w-4 h-4 text-sky-600" />
+            <span>Ayuda de Acceso</span>
+          </button>
+        </div>
       </form>
+
+      {!onOpenRecovery && (
+        <PasswordRecoveryModal
+          isOpen={isRecoveryOpen}
+          initialRut={rut}
+          onClose={() => setIsRecoveryOpen(false)}
+        />
+      )}
+
+      <AccessHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        onOpenRecovery={() => {
+          if (onOpenRecovery) {
+            onOpenRecovery(rut);
+          } else {
+            setIsRecoveryOpen(true);
+          }
+        }}
+      />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthService } from './services/authService';
 import { Navbar } from './components/layout/Navbar';
@@ -6,16 +6,50 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
 import { ChangePasswordModal } from './components/auth/ChangePasswordModal';
+import { PasswordRecoveryModal } from './components/auth/PasswordRecoveryModal';
+import { ResetPasswordModal } from './components/auth/ResetPasswordModal';
 import { CandidatePortal } from './components/candidate/CandidatePortal';
 import { AdminView } from './components/admin/AdminView';
 import { RecruiterDashboard } from './components/recruiter/RecruiterDashboard';
-import { isSupabaseConfigured } from './services/supabaseClient';
-import { CheckCircle2, Database } from 'lucide-react';
+import { RecruiterStatisticsView } from './components/admin/RecruiterStatisticsView';
+import { Alert } from './components/common/Alert';
+import { usePrintGuard } from './hooks/usePrintGuard';
+import { isStatisticsAdmin } from './utils/userSecurity';
+import { extractResetTokenFromSearch } from './utils/passwordRecovery';
 
 const MainLayout: React.FC = () => {
   const { user } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>('candidate');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [printBlockedNotice, setPrintBlockedNotice] = useState<boolean>(false);
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const [recoveryModalState, setRecoveryModalState] = useState<{ open: boolean; initialRut: string }>({
+    open: false,
+    initialRut: '',
+  });
+
+  // Detectar enlace de recuperación (?reset_token=...) y limpiar la URL para evitar fugas en historial/Referer
+  useEffect(() => {
+    const token = extractResetTokenFromSearch(window.location.search);
+    if (token) {
+      setResetToken(token);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('reset_token');
+      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  const handleBlockedPrintAttempt = useCallback(() => {
+    setPrintBlockedNotice(true);
+  }, []);
+
+  usePrintGuard(handleBlockedPrintAttempt);
+
+  useEffect(() => {
+    if (!printBlockedNotice) return;
+    const timer = setTimeout(() => setPrintBlockedNotice(false), 6000);
+    return () => clearTimeout(timer);
+  }, [printBlockedNotice]);
 
   const normalizedRole = user?.rol ? AuthService.normalizeRole(user.rol) : null;
   const isCandidateOnly = !user || (normalizedRole !== 'Administrador' && normalizedRole !== 'Reclutador');
@@ -47,6 +81,11 @@ const MainLayout: React.FC = () => {
       setCurrentTab('recruiter');
       return;
     }
+    // Estadísticas exclusivas para Administradores autorizados (13961491-7 y 15486597-7)
+    if (tab === 'statistics' && !isStatisticsAdmin(user)) {
+      setCurrentTab(getDefaultTab());
+      return;
+    }
     setCurrentTab(tab);
   };
 
@@ -68,11 +107,23 @@ const MainLayout: React.FC = () => {
 
       {/* Contenido Principal */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        {printBlockedNotice && (
+          <div className="mb-6">
+            <Alert
+              type="warning"
+              title="Impresión directa deshabilitada"
+              message="La impresión desde el navegador o mediante atajos de teclado está deshabilitada. Para imprimir su currículum en formato minimalista, utilice el botón 'Imprimir CV' dentro de Mi Ficha."
+              onClose={() => setPrintBlockedNotice(false)}
+            />
+          </div>
+        )}
+
         {!user ? (
           <div className="py-6 sm:py-12 flex flex-col items-center">
             {authMode === 'login' ? (
               <LoginForm
                 onSwitchToRegister={() => setAuthMode('register')}
+                onOpenRecovery={initialRut => setRecoveryModalState({ open: true, initialRut })}
               />
             ) : (
               <RegisterForm
@@ -105,6 +156,12 @@ const MainLayout: React.FC = () => {
                 <RecruiterDashboard />
               </ProtectedRoute>
             )}
+
+            {currentTab === 'statistics' && isStatisticsAdmin(user) && (
+              <ProtectedRoute allowedRoles={['Administrador']}>
+                <RecruiterStatisticsView />
+              </ProtectedRoute>
+            )}
           </>
         )}
       </main>
@@ -132,21 +189,6 @@ const MainLayout: React.FC = () => {
                 </span>
               </div>
             </div>
-
-            {/* Estado de Conexión */}
-            <div className="flex items-center gap-2">
-              {isSupabaseConfigured ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold font-condensed tracking-wider uppercase shadow-sm">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Supabase Live</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white border border-white/20 text-[11px] font-bold font-condensed tracking-wider uppercase">
-                  <Database className="w-3.5 h-3.5 text-red-300" />
-                  <span>Modo Local Semilla</span>
-                </span>
-              )}
-            </div>
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200 font-medium">
@@ -156,6 +198,19 @@ const MainLayout: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {/* Modales globales de Recuperación de Clave */}
+      <PasswordRecoveryModal
+        isOpen={recoveryModalState.open}
+        initialRut={recoveryModalState.initialRut}
+        onClose={() => setRecoveryModalState(prev => ({ ...prev, open: false }))}
+      />
+
+      <ResetPasswordModal
+        token={resetToken}
+        onClose={() => setResetToken(null)}
+        onRequestNewRecovery={() => setRecoveryModalState({ open: true, initialRut: '' })}
+      />
     </div>
   );
 };

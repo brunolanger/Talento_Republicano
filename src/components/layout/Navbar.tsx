@@ -7,9 +7,11 @@ import {
   FileText, 
   Users, 
   BarChart3,
-  KeyRound
+  KeyRound,
+  PieChart
 } from 'lucide-react';
 import { Badge } from '../common/Badge';
+import { isStatisticsAdmin } from '../../utils/userSecurity';
 
 interface NavbarProps {
   currentTab: string;
@@ -26,6 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { user, logout } = useAuth();
   const normalizedRole = user?.rol ? AuthService.normalizeRole(user.rol) : null;
+  const canViewStats = isStatisticsAdmin(user);
 
   const getRoleBadgeVariant = (rol: UserRole) => {
     const r = AuthService.normalizeRole(rol);
@@ -81,7 +84,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   style={currentTab === 'candidate' ? { backgroundColor: '#2b456d', color: '#ffffff' } : {}}
                 >
                   <FileText className="w-4 h-4 shrink-0" />
-                  <span>Mi Currículum</span>
+                  <span>Mi Ficha</span>
                 </button>
               )}
 
@@ -159,6 +162,24 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Menú de Usuario */}
           <div className="flex items-center gap-3">
+            {/* Botón de Estadísticas Exclusivo Administradores Autorizados */}
+            {canViewStats && (
+              <button
+                type="button"
+                onClick={() => onSelectTab('statistics')}
+                className={`flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl font-condensed uppercase tracking-wider text-xs sm:text-sm font-bold border transition-all cursor-pointer shadow-2xs ${
+                  currentTab === 'statistics'
+                    ? 'bg-republicano-navy text-white border-republicano-navy shadow-sm ring-2 ring-republicano-navy/20'
+                    : 'bg-white text-republicano-navy border-slate-200 hover:border-republicano-navy/40 hover:bg-slate-50'
+                }`}
+                title="Estadísticas de Reclutamiento (Exclusivo Administradores Autorizados)"
+                aria-label="Estadísticas de Reclutamiento"
+              >
+                <PieChart className={`w-4 h-4 ${currentTab === 'statistics' ? 'text-white' : 'text-republicano-red'}`} />
+                <span className="hidden sm:inline">Estadísticas</span>
+              </button>
+            )}
+
             {user ? (
               <div className="flex items-center gap-3">
                 <div className="text-right">

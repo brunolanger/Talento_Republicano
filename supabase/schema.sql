@@ -25,6 +25,38 @@ CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_username ON public.perfiles_usu
 CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_email ON public.perfiles_usuarios(LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_perfiles_usuarios_rol ON public.perfiles_usuarios(rol);
 
+-- Asegurar columnas de auditoría de administrador creador de cuenta en perfiles_usuarios
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'perfiles_usuarios' AND column_name = 'created_by_id'
+    ) THEN
+        ALTER TABLE public.perfiles_usuarios ADD COLUMN created_by_id UUID;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'perfiles_usuarios' AND column_name = 'created_by_rut'
+    ) THEN
+        ALTER TABLE public.perfiles_usuarios ADD COLUMN created_by_rut VARCHAR(12);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'perfiles_usuarios' AND column_name = 'created_by_username'
+    ) THEN
+        ALTER TABLE public.perfiles_usuarios ADD COLUMN created_by_username VARCHAR(80);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'perfiles_usuarios' AND column_name = 'created_by_email'
+    ) THEN
+        ALTER TABLE public.perfiles_usuarios ADD COLUMN created_by_email TEXT;
+    END IF;
+END $$;
+
 -- 3. Tabla de Datos Personales (1:1 con perfiles_usuarios, PK: rut)
 CREATE TABLE IF NOT EXISTS public.datos_personales (
     rut VARCHAR(10) PRIMARY KEY, -- Formato RUN chileno sin puntos con guion: '13961491-7'
@@ -445,3 +477,367 @@ BEGIN
   END IF;
 
 END $$;
+
+-- ==============================================================================
+-- 5. Tabla de Auditoría: Logs de Clics y Visualización de Candidatos por Reclutadores
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.candidatos_clics_log (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    candidato_rut VARCHAR(12) NOT NULL,
+    candidato_nombre VARCHAR(150),
+    reclutador_id UUID,
+    reclutador_rut VARCHAR(12),
+    reclutador_username VARCHAR(50),
+    reclutador_email TEXT,
+    reclutador_rol VARCHAR(20) DEFAULT 'Reclutador',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE INDEX IF NOT EXISTS idx_candidatos_clics_log_rut ON public.candidatos_clics_log(candidato_rut);
+CREATE INDEX IF NOT EXISTS idx_candidatos_clics_log_reclutador ON public.candidatos_clics_log(reclutador_rut);
+CREATE INDEX IF NOT EXISTS idx_candidatos_clics_log_created_at ON public.candidatos_clics_log(created_at DESC);
+
+ALTER TABLE public.candidatos_clics_log ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'candidatos_clics_log' AND policyname = 'Permitir lectura para todos'
+    ) THEN
+        CREATE POLICY "Permitir lectura para todos" ON public.candidatos_clics_log FOR SELECT USING (true);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'candidatos_clics_log' AND policyname = 'Permitir insercion para todos'
+    ) THEN
+        CREATE POLICY "Permitir insercion para todos" ON public.candidatos_clics_log FOR INSERT WITH CHECK (true);
+    END IF;
+END $$;
+
+GRANT ALL ON public.candidatos_clics_log TO anon, authenticated, postgres, service_role;
+
+-- ==============================================================================
+-- 6. Tabla de Auditoría: Logs de Ingresos (Logins) de Usuarios a la Plataforma
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.usuarios_ingresos_log (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id UUID,
+    usuario_rut VARCHAR(12) NOT NULL,
+    usuario_username VARCHAR(50),
+    usuario_email TEXT,
+    usuario_rol VARCHAR(20) DEFAULT 'Usuario',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_ingresos_log_rut ON public.usuarios_ingresos_log(usuario_rut);
+CREATE INDEX IF NOT EXISTS idx_usuarios_ingresos_log_created_at ON public.usuarios_ingresos_log(created_at DESC);
+
+ALTER TABLE public.usuarios_ingresos_log ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'usuarios_ingresos_log' AND policyname = 'Permitir lectura ingresos para todos'
+    ) THEN
+        CREATE POLICY "Permitir lectura ingresos para todos" ON public.usuarios_ingresos_log FOR SELECT USING (true);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'usuarios_ingresos_log' AND policyname = 'Permitir insercion ingresos para todos'
+    ) THEN
+        CREATE POLICY "Permitir insercion ingresos para todos" ON public.usuarios_ingresos_log FOR INSERT WITH CHECK (true);
+    END IF;
+END $$;
+
+GRANT ALL ON public.usuarios_ingresos_log TO anon, authenticated, postgres, service_role;
+
+-- ==============================================================================
+-- 7. Recuperación Segura de Contraseñas (Tokens SHA-256 de un solo uso + RPCs)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.password_reset_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.perfiles_usuarios(id) ON DELETE CASCADE,
+    rut VARCHAR(12) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    requested_ip VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_rut_created
+    ON public.password_reset_tokens(rut, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_ip_created
+    ON public.password_reset_tokens(requested_ip, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires
+    ON public.password_reset_tokens(expires_at);
+
+-- Bloquear lectura/escritura directa desde clientes públicos (solo accesible vía funciones SECURITY DEFINER)
+ALTER TABLE public.password_reset_tokens ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.password_reset_tokens FROM anon, authenticated;
+
+-- Tabla privada de configuración de secreto del servidor de recuperación
+CREATE TABLE IF NOT EXISTS public.password_recovery_server_config (
+    config_key VARCHAR(64) PRIMARY KEY,
+    config_hash VARCHAR(64) NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+ALTER TABLE public.password_recovery_server_config ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.password_recovery_server_config FROM anon, authenticated;
+
+-- RPC 1: Solicitar generación de token (solo invocable por backend autorizado con p_server_secret)
+CREATE OR REPLACE FUNCTION public.request_password_reset_token(
+    p_rut TEXT,
+    p_token_hash TEXT,
+    p_ip TEXT DEFAULT NULL,
+    p_ttl_minutes INT DEFAULT 30,
+    p_server_secret TEXT DEFAULT ''
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+    v_expected_secret_hash TEXT;
+    v_provided_secret_hash TEXT;
+    v_clean_rut TEXT;
+    v_rut_requests INT;
+    v_ip_requests INT;
+    v_user RECORD;
+    v_email TEXT;
+    v_full_name TEXT;
+    v_safe_ttl INT;
+BEGIN
+    -- 1. Validar secreto compartido del backend servidor
+    SELECT config_hash INTO v_expected_secret_hash
+    FROM public.password_recovery_server_config
+    WHERE config_key = 'server_secret_hash';
+
+    IF v_expected_secret_hash IS NULL OR length(trim(coalesce(p_server_secret, ''))) < 16 THEN
+        RAISE EXCEPTION 'UNAUTHORIZED_RECOVERY_CLIENT';
+    END IF;
+
+    v_provided_secret_hash := encode(digest(p_server_secret, 'sha256'), 'hex');
+    IF v_provided_secret_hash <> v_expected_secret_hash THEN
+        RAISE EXCEPTION 'UNAUTHORIZED_RECOVERY_CLIENT';
+    END IF;
+
+    v_clean_rut := upper(trim(coalesce(p_rut, '')));
+    IF length(v_clean_rut) < 3 OR length(trim(coalesce(p_token_hash, ''))) <> 64 THEN
+        RETURN jsonb_build_object('found', false, 'rate_limited', false);
+    END IF;
+
+    -- 2. Rate limiting: máx. 3 solicitudes por RUT cada 15 min y máx. 10 por IP cada 15 min
+    SELECT COUNT(*) INTO v_rut_requests
+    FROM public.password_reset_tokens
+    WHERE upper(rut) = v_clean_rut
+      AND created_at > (timezone('utc'::text, now()) - interval '15 minutes');
+
+    IF v_rut_requests >= 3 THEN
+        RETURN jsonb_build_object('found', false, 'rate_limited', true);
+    END IF;
+
+    IF p_ip IS NOT NULL AND length(trim(p_ip)) > 0 THEN
+        SELECT COUNT(*) INTO v_ip_requests
+        FROM public.password_reset_tokens
+        WHERE requested_ip = trim(p_ip)
+          AND created_at > (timezone('utc'::text, now()) - interval '15 minutes');
+
+        IF v_ip_requests >= 10 THEN
+            RETURN jsonb_build_object('found', false, 'rate_limited', true);
+        END IF;
+    END IF;
+
+    -- 3. Buscar usuario y correo asociado por RUT
+    SELECT
+        pu.id AS user_id,
+        coalesce(dp.rut, pu.rut) AS effective_rut,
+        pu.username,
+        pu.email AS profile_email,
+        dp.email AS dp_email,
+        dp.email_2 AS dp_email_2,
+        dp.nombres,
+        dp.apellido_paterno
+    INTO v_user
+    FROM public.perfiles_usuarios pu
+    LEFT JOIN public.datos_personales dp
+        ON dp.user_id = pu.id OR upper(dp.rut) = upper(pu.rut)
+    WHERE upper(pu.rut) = v_clean_rut OR upper(dp.rut) = v_clean_rut
+    LIMIT 1;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('found', false, 'rate_limited', false);
+    END IF;
+
+    -- Resolver correo válido priorizando datos_personales.email > perfiles_usuarios.email > email_2
+    v_email := NULL;
+    IF v_user.dp_email IS NOT NULL AND trim(v_user.dp_email) ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
+        v_email := trim(v_user.dp_email);
+    ELSIF v_user.profile_email IS NOT NULL AND trim(v_user.profile_email) ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
+        v_email := trim(v_user.profile_email);
+    ELSIF v_user.dp_email_2 IS NOT NULL AND trim(v_user.dp_email_2) ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
+        v_email := trim(v_user.dp_email_2);
+    END IF;
+
+    IF v_email IS NULL THEN
+        RETURN jsonb_build_object('found', false, 'rate_limited', false);
+    END IF;
+
+    v_full_name := trim(coalesce(v_user.nombres, '') || ' ' || coalesce(v_user.apellido_paterno, ''));
+    IF length(v_full_name) = 0 THEN
+        v_full_name := coalesce(v_user.username, 'Usuario');
+    END IF;
+
+    -- 4. Invalidar tokens previos no utilizados del mismo usuario
+    UPDATE public.password_reset_tokens
+    SET used_at = timezone('utc'::text, now())
+    WHERE user_id = v_user.user_id
+      AND used_at IS NULL;
+
+    -- 5. Insertar nuevo token con expiración acotada (entre 5 y 60 minutos)
+    v_safe_ttl := GREATEST(5, LEAST(60, coalesce(p_ttl_minutes, 30)));
+    INSERT INTO public.password_reset_tokens (user_id, rut, token_hash, expires_at, requested_ip)
+    VALUES (
+        v_user.user_id,
+        upper(v_user.effective_rut),
+        lower(trim(p_token_hash)),
+        timezone('utc'::text, now()) + make_interval(mins => v_safe_ttl),
+        NULLIF(trim(coalesce(p_ip, '')), '')
+    );
+
+    RETURN jsonb_build_object(
+        'found', true,
+        'rate_limited', false,
+        'email', v_email,
+        'full_name', v_full_name,
+        'rut', upper(v_user.effective_rut),
+        'ttl_minutes', v_safe_ttl
+    );
+END;
+$$;
+
+-- RPC 2: Validar estado de un token por su hash SHA-256 (sin exponer datos sensibles)
+CREATE OR REPLACE FUNCTION public.validate_password_reset_token(p_token_hash TEXT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+    v_token RECORD;
+    v_rut_len INT;
+    v_rut_masked TEXT;
+BEGIN
+    IF length(trim(coalesce(p_token_hash, ''))) <> 64 THEN
+        RETURN jsonb_build_object('is_valid', false, 'reason', 'invalid');
+    END IF;
+
+    SELECT id, rut, expires_at, used_at
+    INTO v_token
+    FROM public.password_reset_tokens
+    WHERE token_hash = lower(trim(p_token_hash))
+    LIMIT 1;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('is_valid', false, 'reason', 'not_found');
+    END IF;
+
+    IF v_token.used_at IS NOT NULL THEN
+        RETURN jsonb_build_object('is_valid', false, 'reason', 'used');
+    END IF;
+
+    IF v_token.expires_at <= timezone('utc'::text, now()) THEN
+        RETURN jsonb_build_object('is_valid', false, 'reason', 'expired');
+    END IF;
+
+    v_rut_len := length(v_token.rut);
+    IF v_rut_len >= 6 THEN
+        v_rut_masked := substr(v_token.rut, 1, 2) || '****' || substr(v_token.rut, v_rut_len - 2, 3);
+    ELSE
+        v_rut_masked := '***';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'is_valid', true,
+        'rut_masked', v_rut_masked,
+        'expires_at', v_token.expires_at,
+        'reason', 'ok'
+    );
+END;
+$$;
+
+-- RPC 3: Completar cambio de contraseña consumiendo el token atómicamente (single-use)
+CREATE OR REPLACE FUNCTION public.complete_password_reset(
+    p_token_hash TEXT,
+    p_new_password TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+    v_token RECORD;
+    v_clean_password TEXT;
+BEGIN
+    v_clean_password := trim(coalesce(p_new_password, ''));
+    IF length(v_clean_password) < 8 THEN
+        RETURN jsonb_build_object('success', false, 'message', 'La nueva contraseña debe tener al menos 8 caracteres.');
+    END IF;
+
+    IF length(trim(coalesce(p_token_hash, ''))) <> 64 THEN
+        RETURN jsonb_build_object('success', false, 'message', 'El enlace de recuperación no es válido.');
+    END IF;
+
+    SELECT id, user_id, rut, expires_at, used_at
+    INTO v_token
+    FROM public.password_reset_tokens
+    WHERE token_hash = lower(trim(p_token_hash))
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('success', false, 'message', 'El enlace de recuperación no es válido.');
+    END IF;
+
+    IF v_token.used_at IS NOT NULL THEN
+        RETURN jsonb_build_object('success', false, 'message', 'Este enlace de recuperación ya fue utilizado.');
+    END IF;
+
+    IF v_token.expires_at <= timezone('utc'::text, now()) THEN
+        RETURN jsonb_build_object('success', false, 'message', 'El enlace de recuperación ha expirado. Solicita uno nuevo.');
+    END IF;
+
+    -- 1. Marcar todos los tokens pendientes del usuario como utilizados
+    UPDATE public.password_reset_tokens
+    SET used_at = timezone('utc'::text, now())
+    WHERE user_id = v_token.user_id
+      AND used_at IS NULL;
+
+    -- 2. Actualizar contraseña en perfiles_usuarios y datos_personales
+    UPDATE public.perfiles_usuarios
+    SET password = v_clean_password,
+        updated_at = timezone('utc'::text, now())
+    WHERE id = v_token.user_id;
+
+    UPDATE public.datos_personales
+    SET password = v_clean_password,
+        updated_at = timezone('utc'::text, now())
+    WHERE user_id = v_token.user_id OR upper(rut) = upper(v_token.rut);
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'message', 'Tu contraseña ha sido actualizada correctamente. Ya puedes iniciar sesión.'
+    );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.request_password_reset_token(TEXT, TEXT, TEXT, INT, TEXT) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.validate_password_reset_token(TEXT) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.complete_password_reset(TEXT, TEXT) TO anon, authenticated, service_role;
+

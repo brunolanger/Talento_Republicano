@@ -28,6 +28,7 @@ interface PersonalDataFormProps {
   defaultRut?: string;
   defaultEmail?: string;
   onSave: (data: Partial<DatosPersonales>) => Promise<void>;
+  onTermsRejected?: () => void;
   isSaving: boolean;
 }
 
@@ -44,9 +45,10 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
   defaultRut,
   defaultEmail,
   onSave,
+  onTermsRejected,
   isSaving,
 }) => {
-  const { user, acceptTerms } = useAuth();
+  const { user, acceptTerms, rejectTerms } = useAuth();
   const [formData, setFormData] = useState<Partial<DatosPersonales>>({
     rut: defaultRut || '',
     nombres: '',
@@ -61,7 +63,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     ciudad: '',
     direccion: '',
     email: defaultEmail || '',
-    email_2: defaultEmail || '',
+    email_2: '',
     password: '',
     numero_cel: '',
   });
@@ -96,7 +98,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         direccion: initialData.direccion || '',
         numero_cel: initialData.numero_cel || '',
         email: resolvedEmail,
-        email_2: initialData.email_2 || resolvedEmail,
+        email_2: initialData.email_2 || '',
       });
       if (resolvedRut) {
         const check = validateRun(resolvedRut);
@@ -107,7 +109,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         ...prev,
         rut: prev.rut || defaultRut || '',
         email: prev.email || defaultEmail || '',
-        email_2: prev.email_2 || defaultEmail || '',
+        email_2: '',
       }));
       if (defaultRut) {
         const check = validateRun(defaultRut);
@@ -159,12 +161,6 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         comuna: primera,
         ciudad: primera
       }));
-    } else if (name === 'email') {
-      setFormData(prev => ({
-        ...prev,
-        email: value,
-        email_2: prev.email_2 === prev.email || !prev.email_2 ? value : prev.email_2,
-      }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
@@ -192,12 +188,20 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
       return;
     }
 
+    if (!formData.email?.trim()) {
+      setErrorMessage('El correo electrónico de contacto es obligatorio');
+      return;
+    }
+
+    if (!formData.email_2?.trim()) {
+      setErrorMessage('Debe confirmar su correo electrónico ingresándolo manualmente en la casilla de confirmación');
+      return;
+    }
+
     if (
-      formData.email &&
-      formData.email_2 &&
       formData.email.trim().toLowerCase() !== formData.email_2.trim().toLowerCase()
     ) {
-      setErrorMessage('Los correos electrónicos de contacto no coinciden');
+      setErrorMessage('Los correos electrónicos de contacto no coinciden. Por favor verifique la confirmación.');
       return;
     }
 
@@ -244,6 +248,25 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
     }
   };
 
+  const handleRejectTerms = async () => {
+    setProcessingTerms(true);
+    setErrorMessage(null);
+    try {
+      await rejectTerms();
+      setPendingSavePayload(null);
+      if (onTermsRejected) {
+        onTermsRejected();
+      }
+      setShowTermsInCentralFrame(false);
+      setSuccessMessage(
+        'Has rechazado y revocado los Términos y Condiciones de uso. Tu ficha quedó en modo privado y fuera de las búsquedas de reclutamiento.'
+      );
+      setTimeout(() => setSuccessMessage(null), 6000);
+    } finally {
+      setProcessingTerms(false);
+    }
+  };
+
   // El RUT siempre está bloqueado al RUT del usuario autenticado
   const isRutLocked = Boolean(initialData?.rut || defaultRut);
 
@@ -253,6 +276,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
         initialAccepted={hasAcceptedTerms}
         isSubmitting={processingTerms || isSaving}
         onAcceptAndContinue={handleAcceptTermsAndContinue}
+        onRejectTerms={handleRejectTerms}
         onCancel={() => {
           setShowTermsInCentralFrame(false);
           setPendingSavePayload(null);
@@ -599,16 +623,17 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
           {/* Confirmar Correo Electrónico */}
           <div>
             <label className="block text-xs font-bold uppercase font-condensed tracking-wider text-republicano-navy mb-1.5">
-              Confirmar Correo Electrónico
+              Confirmar Correo Electrónico <span className="text-republicano-red">*</span>
             </label>
             <input
               type="email"
               name="email_2"
               value={formData.email_2 || ''}
               onChange={handleInputChange}
-              placeholder="Reingrese su correo de contacto"
+              placeholder="Reingrese su correo manualmente"
               maxLength={100}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light focus:bg-white focus:outline-none focus:ring-2 focus:ring-republicano-navy text-sm text-slate-900"
+              required
             />
           </div>
         </div>
@@ -646,7 +671,7 @@ export const PersonalDataForm: React.FC<PersonalDataFormProps> = ({
             className="inline-flex items-center gap-1 text-[11px] font-bold font-condensed uppercase tracking-wider text-[#2b456d] hover:text-[#ad0e24] transition-colors cursor-pointer ml-1"
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>(Ver cláusula)</span>
+            <span>{hasAcceptedTerms ? '(Ver / Rechazar cláusula)' : '(Ver cláusula)'}</span>
           </button>
         </div>
 

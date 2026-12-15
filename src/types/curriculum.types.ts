@@ -81,6 +81,14 @@ export interface CompleteCandidateProfile {
   username: string;
   user_email: string;
   rol: string;
+  current_password?: string;
+  acepta?: boolean;
+  created_at?: string;
+  user_updated_at?: string;
+  created_by_id?: string;
+  created_by_rut?: string;
+  created_by_username?: string;
+  created_by_email?: string;
   datosPersonales: DatosPersonales | null;
   postitulos: Postitulo[];
   experiencias: ExperienciaLaboral[];
@@ -94,6 +102,13 @@ export interface RecruiterFilters {
   areaTrabajo?: string;
   rubro?: string;
   minAnosExperiencia?: number;
+}
+
+export interface RubroDistributionItem {
+  rubro: string;
+  candidateCount: number;
+  percentage: number;
+  experienceCount: number;
 }
 
 export interface RecruiterMetrics {

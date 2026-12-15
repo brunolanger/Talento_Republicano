@@ -23,7 +23,14 @@ import {
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
-import { formatExperienceDuration, sortExperienciasDesc } from '../../utils/dateCalculator';
+import { 
+  formatExperienceDuration, 
+  sortExperienciasDesc,
+  getCurrentMonthYear,
+  formatMonthYearInput,
+  validateExperienceDateRange,
+  isPresentDate
+} from '../../utils/dateCalculator';
 
 interface ExperienciasSectionProps {
   rut: string | null;
@@ -51,6 +58,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [isCurrentJob, setIsCurrentJob] = useState<boolean>(false);
 
   const initialFormState: Partial<ExperienciaLaboral> = {
     exp_empresa: '',
@@ -61,7 +69,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
     exp_personas_cargo: 0,
     exp_rel_laboral: 'Código del Trabajo',
     exp_inicio: '',
-    exp_fin: 'Presente',
+    exp_fin: '',
     exp_rubro: '',
     exp_pais: 'Chile',
     exp_region: 'Metropolitana de Santiago',
@@ -71,6 +79,7 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
   const handleOpenAdd = () => {
     setEditingItem(null);
+    setIsCurrentJob(false);
     setFormData(initialFormState);
     setSubmitError(null);
     setIsModalOpen(true);
@@ -78,9 +87,12 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
 
   const handleOpenEdit = (item: ExperienciaLaboral) => {
     setEditingItem(item);
+    const isCurrent = isPresentDate(item.exp_fin) || item.exp_fin === getCurrentMonthYear();
+    setIsCurrentJob(isCurrent);
     setFormData({
       ...item,
       exp_descripcion: item.exp_descripcion || '',
+      exp_fin: isCurrent ? getCurrentMonthYear() : (item.exp_fin || ''),
     });
     setSubmitError(null);
     setIsModalOpen(true);
@@ -96,15 +108,43 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
     }));
   };
 
+  const handleDateInputChange = (field: 'exp_inicio' | 'exp_fin', rawValue: string) => {
+    const formatted = formatMonthYearInput(rawValue);
+    setFormData(prev => ({
+      ...prev,
+      [field]: formatted,
+    }));
+  };
+
+  const handleCurrentJobToggle = (checked: boolean) => {
+    setIsCurrentJob(checked);
+    setFormData(prev => ({
+      ...prev,
+      exp_fin: checked ? getCurrentMonthYear() : '',
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rut) return;
+
+    const validation = validateExperienceDateRange(
+      formData.exp_inicio || '',
+      formData.exp_fin || '',
+      isCurrentJob
+    );
+
+    if (!validation.isValid) {
+      setSubmitError(validation.error || 'Por favor revise las fechas ingresadas');
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       setSubmitError(null);
       await onSaveExperiencia({
         ...formData,
+        exp_fin: isCurrentJob ? getCurrentMonthYear() : (formData.exp_fin || '').trim(),
         id: editingItem?.id,
         rut,
       });
@@ -439,28 +479,47 @@ export const ExperienciasSection: React.FC<ExperienciasSectionProps> = ({
                 type="text"
                 name="exp_inicio"
                 value={formData.exp_inicio || ''}
-                onChange={handleInputChange}
-                placeholder="Ej: 03/2021"
-                maxLength={10}
+                onChange={(e) => handleDateInputChange('exp_inicio', e.target.value)}
+                placeholder="Ej: 03/2025"
+                maxLength={7}
+                inputMode="numeric"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
                 required
               />
+              <span className="text-[10px] text-slate-400 mt-1 block">Formato numérico MM/AAAA</span>
             </div>
 
             <div>
               <label className="block text-xs font-bold font-condensed uppercase tracking-wider text-republicano-navy mb-1">
-                Fin (MM/AAAA o Presente) <span className="text-republicano-red">*</span>
+                Fin (MM/AAAA) <span className="text-republicano-red">*</span>
               </label>
               <input
                 type="text"
                 name="exp_fin"
                 value={formData.exp_fin || ''}
-                onChange={handleInputChange}
-                placeholder="Ej: 12/2023 o Presente"
-                maxLength={10}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-republicano-light text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy text-slate-800"
-                required
+                onChange={(e) => handleDateInputChange('exp_fin', e.target.value)}
+                placeholder={isCurrentJob ? getCurrentMonthYear() : "Ej: 11/2026"}
+                maxLength={7}
+                inputMode="numeric"
+                disabled={isCurrentJob}
+                className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-republicano-navy ${
+                  isCurrentJob
+                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed font-medium'
+                    : 'bg-republicano-light text-slate-800'
+                }`}
+                required={!isCurrentJob}
               />
+              <label className="mt-2 flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={isCurrentJob}
+                  onChange={(e) => handleCurrentJobToggle(e.target.checked)}
+                  className="w-4 h-4 text-republicano-navy rounded border-slate-300 focus:ring-republicano-navy cursor-pointer accent-[#2b456d]"
+                />
+                <span className="text-[11px] font-semibold text-republicano-navy">
+                  Actualmente en este Trabajo
+                </span>
+              </label>
             </div>
           </div>
 

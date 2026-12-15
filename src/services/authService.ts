@@ -1,9 +1,11 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
 import { UserProfile, UserRole, LoginCredentials, RegisterCredentials, ChangePasswordPayload } from '../types/auth.types';
 import { mockStore, StoredUser } from './mockDataStore';
+import { CandidateTrackingService } from './candidateTrackingService';
 import { formatRunInput, validateRun } from '../utils/runValidator';
 import { normalizeRole } from '../utils/roleUtils';
-import { isProtectedUser } from '../utils/userSecurity';
+import { isProtectedUser, isPopMailAdmin } from '../utils/userSecurity';
+import { PopMailService } from './popMailService';
 
 export class AuthService {
   /**
@@ -88,6 +90,14 @@ export class AuthService {
         };
 
         mockStore.setCurrentSessionUser(sessionProfile);
+        if (isPopMailAdmin(sessionProfile)) {
+          PopMailService.authenticate(sessionProfile.rut || normalizedRut, password).catch(() => {
+            // Si el entorno local no ejecuta PHP, el panel solicitará verificación al abrirse en producción
+          });
+        }
+        CandidateTrackingService.logUserLogin(sessionProfile).catch(err => {
+          console.warn('Error al registrar ingreso de usuario a la plataforma:', err);
+        });
         return sessionProfile;
       }
     }
@@ -113,6 +123,9 @@ export class AuthService {
     };
 
     mockStore.setCurrentSessionUser(sessionProfile);
+    CandidateTrackingService.logUserLogin(sessionProfile).catch(err => {
+      console.warn('Error al registrar ingreso de usuario a la plataforma:', err);
+    });
     return sessionProfile;
   }
 
@@ -189,6 +202,9 @@ export class AuthService {
         };
 
         mockStore.setCurrentSessionUser(newProfile);
+        CandidateTrackingService.logUserLogin(newProfile).catch(err => {
+          console.warn('Error al registrar primer ingreso tras registro:', err);
+        });
         return newProfile;
       } catch (err: any) {
         if (err.message && !err.message.includes('fetch')) {
@@ -229,6 +245,9 @@ export class AuthService {
     };
 
     mockStore.setCurrentSessionUser(sessionProfile);
+    CandidateTrackingService.logUserLogin(sessionProfile).catch(err => {
+      console.warn('Error al registrar primer ingreso tras registro:', err);
+    });
     return sessionProfile;
   }
 
@@ -245,6 +264,7 @@ export class AuthService {
       }
     }
     mockStore.setCurrentSessionUser(null);
+    await PopMailService.logout();
   }
 
   /**
@@ -285,10 +305,17 @@ export class AuthService {
   }
 
   /**
-   * Registra la aceptación expresa de Términos y Condiciones en la tabla perfiles_usuarios (campo booleano "acepta")
+   * Actualiza el estado de aceptación o rechazo de Términos y Condiciones en perfiles_usuarios.acepta.
+   * Si el usuario rechaza/revoca los términos previamente aprobados (accepted = false),
+   * también revoca la autorización de búsquedas en datos_personales para proteger su privacidad.
    */
-  static async acceptTerms(userId: string, rut?: string): Promise<void> {
+  static async updateTermsAcceptance(
+    userId: string,
+    rut: string | undefined,
+    accepted: boolean
+  ): Promise<void> {
     const normalizedRut = rut ? this.normalizeRut(rut) : '';
+    const nowIso = new Date().toISOString();
     const client = getSupabaseClient();
 
     if (isSupabaseConfigured && client) {
@@ -298,8 +325,8 @@ export class AuthService {
         const { data, error } = await client
           .from('perfiles_usuarios')
           .update({
-            acepta: true,
-            updated_at: new Date().toISOString(),
+            acepta: accepted,
+            updated_at: nowIso,
           })
           .eq('id', userId)
           .select('id, acepta')
@@ -314,34 +341,92 @@ export class AuthService {
         const { error } = await client
           .from('perfiles_usuarios')
           .update({
-            acepta: true,
-            updated_at: new Date().toISOString(),
+            acepta: accepted,
+            updated_at: nowIso,
           })
           .ilike('rut', normalizedRut);
 
         if (error) {
-          throw new Error(error.message || 'No se pudo guardar la aceptación de términos en la base de datos');
+          throw new Error(
+            error.message ||
+              (accepted
+                ? 'No se pudo guardar la aceptación de términos en la base de datos'
+                : 'No se pudo registrar el rechazo de términos en la base de datos')
+          );
+        }
+      }
+
+      // Al rechazar/revocar términos, retirar automáticamente de búsquedas de reclutamiento
+      if (!accepted) {
+        if (userId) {
+          await client
+            .from('datos_personales')
+            .update({
+              autorizo: false,
+              he_leido: false,
+              updated_at: nowIso,
+            })
+            .eq('user_id', userId);
+        }
+        if (normalizedRut) {
+          await client
+            .from('datos_personales')
+            .update({
+              autorizo: false,
+              he_leido: false,
+              updated_at: nowIso,
+            })
+            .ilike('rut', normalizedRut);
         }
       }
     }
 
     // Sincronizar sesión y almacenamiento local
     const cachedSession = mockStore.getCurrentSessionUser();
-    if (cachedSession && (cachedSession.id === userId || (normalizedRut && (cachedSession.rut || '').toUpperCase() === normalizedRut))) {
+    if (
+      cachedSession &&
+      (cachedSession.id === userId ||
+        (normalizedRut && (cachedSession.rut || '').toUpperCase() === normalizedRut))
+    ) {
       mockStore.setCurrentSessionUser({
         ...cachedSession,
-        acepta: true,
+        acepta: accepted,
       });
     }
 
     const localUsers = mockStore.getUsers();
     const updatedLocalUsers = localUsers.map(u => {
       if (u.id === userId || (normalizedRut && (u.rut || '').toUpperCase() === normalizedRut)) {
-        return { ...u, acepta: true };
+        return { ...u, acepta: accepted };
       }
       return u;
     });
     mockStore.saveUsers(updatedLocalUsers);
+
+    if (!accepted) {
+      const localDatos = mockStore.getDatosPersonales();
+      const updatedLocalDatos = localDatos.map(d => {
+        if (d.user_id === userId || (normalizedRut && (d.rut || '').toUpperCase() === normalizedRut)) {
+          return { ...d, autorizo: false, he_leido: false, updated_at: nowIso };
+        }
+        return d;
+      });
+      mockStore.saveDatosPersonales(updatedLocalDatos);
+    }
+  }
+
+  /**
+   * Registra la aceptación expresa de Términos y Condiciones en perfiles_usuarios (acepta = true)
+   */
+  static async acceptTerms(userId: string, rut?: string): Promise<void> {
+    await this.updateTermsAcceptance(userId, rut, true);
+  }
+
+  /**
+   * Registra el rechazo/revocación de Términos y Condiciones previamente aprobados (acepta = false)
+   */
+  static async rejectTerms(userId: string, rut?: string): Promise<void> {
+    await this.updateTermsAcceptance(userId, rut, false);
   }
 
   /**
@@ -575,5 +660,6 @@ export class AuthService {
     }
 
     mockStore.setCurrentSessionUser(null);
+    await PopMailService.logout();
   }
 }

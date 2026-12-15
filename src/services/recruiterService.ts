@@ -1,6 +1,12 @@
 import { AdminService } from './adminService';
-import { CompleteCandidateProfile, RecruiterFilters, RecruiterMetrics } from '../types/curriculum.types';
+import { 
+  CompleteCandidateProfile, 
+  RecruiterFilters, 
+  RecruiterMetrics, 
+  RubroDistributionItem 
+} from '../types/curriculum.types';
 import { isCandidateEligibleForRecruitment } from '../utils/recruitmentEligibility';
+import { calculateRubroDistribution } from '../utils/rubroDistribution';
 
 export class RecruiterService {
   /**
@@ -172,5 +178,15 @@ export class RecruiterService {
       topAreasEstudio,
       topRubros,
     };
+  }
+
+  /**
+   * Calcula la distribución de candidatos únicos y experiencias por rubro laboral
+   * para visualizaciones analíticas e interactivas con filtrado cruzado estilo Power BI.
+   */
+  static calculateRubroDistribution(
+    candidates: CompleteCandidateProfile[]
+  ): RubroDistributionItem[] {
+    return calculateRubroDistribution(candidates);
   }
 }
